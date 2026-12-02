@@ -44,13 +44,15 @@ PROMOTES
 
     register_internal_request,
     register_up_request,
-    register_down_request
+    register_down_request,
+    has_pending_floor_blink_on,
+    is_maintenance_mode
 
 CONSTANTS
     NO_REQUEST
 
 PROPERTIES
-    NO_REQUEST : INTEGER &
+    NO_REQUEST : INT &
     NO_REQUEST = MIN_FLOOR - 1 &
     NO_REQUEST < MIN_FLOOR
 
@@ -60,8 +62,10 @@ VARIABLES
     stop_at_next_floor_requested
 
 INVARIANT
-    sweep_direction : MOVEMENT_DIRECTIONS - {stop} &
+    sweep_direction : MOVEMENT_DIRECTIONS &
+    sweep_direction /= stop &
 
+    curr_active_request : INT &
     curr_active_request : FLOORS \/ {NO_REQUEST} &
 
     (curr_active_request /= NO_REQUEST =>
@@ -122,7 +126,8 @@ OPERATIONS
        same operation so the display invariant is preserved. */
     start_moving(ddir) =
         PRE
-            ddir : MOVEMENT_DIRECTIONS - {stop} &
+            ddir : MOVEMENT_DIRECTIONS &
+            ddir /= stop &
             curr_state = rest &
             curr_active_request /= NO_REQUEST &
             curr_active_request /= curr_floor &
@@ -282,6 +287,7 @@ OPERATIONS
 
     cancel_internal_hold(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : internal_requests &
             card(internal_requests) > 1
         THEN
@@ -298,6 +304,7 @@ OPERATIONS
 
     cancel_up_hold(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : up_requests
         THEN
             cancel_up_by_hold(ffloor) ||
@@ -313,6 +320,7 @@ OPERATIONS
 
     cancel_down_hold(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : down_requests
         THEN
             cancel_down_by_hold(ffloor) ||
@@ -328,6 +336,7 @@ OPERATIONS
 
     reject_last_internal_hold(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : internal_requests &
             card(internal_requests) = 1
         THEN

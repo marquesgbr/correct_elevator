@@ -47,6 +47,16 @@ OPERATIONS
     THEN
         key_inserted := FALSE ||
         maintenance_mode := FALSE
+    END;
+
+    res <-- is_maintenance_mode =
+    BEGIN
+        res := maintenance_mode
+    END;
+
+    res <-- is_key_inserted =
+    BEGIN
+        res := key_inserted
     END
 
 END
