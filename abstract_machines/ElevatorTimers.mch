@@ -104,11 +104,11 @@ OPERATIONS
         cabin_broken := FALSE
     END;
     
-    tick(active_dir, active_floor, door_open) =
+    tick(active_dir, active_floor, door_is_open) =
         PRE
             active_dir : (1..3) * BUTTON_DIR_OPTIONS --> BOOL &
             active_floor : 1..3 --> BOOL &
-            door_open : BOOL &
+            door_is_open : BOOL &
             cabin_broken = FALSE &
             maintenance_mode = FALSE
         THEN
@@ -125,7 +125,7 @@ OPERATIONS
                                 active_floor(xx) = TRUE &
                                 button_floor_timer(xx) < BUTTON_HOLD_LIMIT} |
                         button_floor_timer(ff) + 1) ||
-            IF door_open = TRUE & door_open_timer < DOOR_OPEN_LIMIT THEN
+            IF door_is_open = TRUE & door_open_timer < DOOR_OPEN_LIMIT THEN
                 door_open_timer := door_open_timer + 1 ||
                 IF door_open_timer + 1 >= DOOR_OPEN_LIMIT THEN
                     cabin_broken := TRUE
@@ -141,13 +141,56 @@ OPERATIONS
         cabin_broken := TRUE
     END;
     
-    unset_cabin_broken = 
+    unset_cabin_broken =
     PRE
         door_open_timer < DOOR_OPEN_LIMIT &
         cabin_broken = TRUE
     THEN
         cabin_broken := FALSE
+    END;
+
+    tick_door =
+        PRE
+            door_open_timer < DOOR_OPEN_LIMIT &
+            cabin_broken = FALSE &
+            maintenance_mode = FALSE
+        THEN
+            door_open_timer := door_open_timer + 1 ||
+            IF door_open_timer + 1 >= DOOR_OPEN_LIMIT THEN
+                cabin_broken := TRUE
+            END
+        END;
+
+    res <-- get_button_dir_timer(ffloor, ddir) =
+        PRE
+            ffloor : INT &
+            ffloor : FLOORS &
+            ddir : BUTTON_DIR_OPTIONS &
+            (ffloor, ddir) : BUTTONS_IN_FLOORS
+        THEN
+            IF ddir = button_dir_up THEN
+                res := button_dir_timer(ffloor, button_dir_up)
+            ELSE
+                res := button_dir_timer(ffloor, button_dir_down)
+            END
+        END;
+
+    res <-- get_button_floor_timer(ffloor) =
+        PRE
+            ffloor : INT &
+            ffloor : FLOORS
+        THEN
+            res := button_floor_timer(ffloor)
+        END;
+
+    res <-- get_door_open_timer =
+        BEGIN
+            res := door_open_timer
+        END;
+
+    res <-- is_cabin_broken =
+        BEGIN
+            res := cabin_broken
         END
-    
 
 END

@@ -69,7 +69,8 @@ PROMOTES
 	get_dir_led,
 	get_floor_led,
 	get_door_led,
-	are_all_leds_inactive
+	are_all_leds_inactive,
+	has_pending_floor_blink_on
 
 VARIABLES
 	/* Active requests are kept separately by origin and direction. */

@@ -861,6 +861,14 @@ OPERATIONS
                 b7 = button_led_inactive &
                 door_open_led = button_led_inactive &
                 door_close_led = button_led_inactive)
+        END;
+
+    res <-- has_pending_floor_blink_on =
+        VAR b1, b2, b3 IN
+            b1 := pending_floor_on(1);
+            b2 := pending_floor_on(2);
+            b3 := pending_floor_on(3);
+            res := bool(b1 = TRUE or b2 = TRUE or b3 = TRUE)
         END
 
 END

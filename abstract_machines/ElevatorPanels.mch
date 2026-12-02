@@ -674,6 +674,11 @@ OPERATIONS
                 button_floor_led = FLOORS * {button_led_inactive} &
                 button_door_led = BUTTON_DOOR_OPTIONS * {button_led_inactive}
             )
+        END;
+
+    res <-- has_pending_floor_blink_on =
+        BEGIN
+            res := bool(pending_floor_blink_on /= {})
         END
 
 END

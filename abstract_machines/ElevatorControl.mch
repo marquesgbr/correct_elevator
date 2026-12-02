@@ -13,9 +13,7 @@ SEES
     ElevatorContext
 
 INCLUDES
-    RequestService,
-    CabinDoor,
-    ElevatorTimers
+    RequestService
 
 CONSTANTS
     panel_direction_of
@@ -182,7 +180,7 @@ OPERATIONS
             dir_button_unprocessed = {}
             
         THEN
-            tick(
+            advance_control_time(
                 %xx.(xx : (1..3) * BUTTON_DIR_OPTIONS |
                         bool(xx : {bb | bb : BUTTONS_IN_FLOORS &
                                           button_dir_press(bb) = button_press &
@@ -195,28 +193,16 @@ OPERATIONS
             ) ||
             door_state_changed := FALSE ||
             IF BUTTON_HOLD_LIMIT : ran(button_floor_timer) THEN
-                floor_button_unprocessed := 
+                floor_button_unprocessed :=
                 floor_button_unprocessed \/ {ff |
                     ff : FLOORS &
                     button_floor_timer(ff) >= BUTTON_HOLD_LIMIT}
             END ||
             IF BUTTON_HOLD_LIMIT : ran(button_dir_timer) THEN
-                dir_button_unprocessed := 
+                dir_button_unprocessed :=
                 dir_button_unprocessed \/ {bb |
                     bb : BUTTONS_IN_FLOORS &
                     button_dir_timer(bb) >= BUTTON_HOLD_LIMIT}
-            END ||
-            IF pending_floor_blink_on /= {} &
-               door_state = door_open &
-               door_open_timer < DOOR_OPEN_LIMIT &
-               door_open_timer + 1 >= DOOR_OPEN_LIMIT THEN
-                step_floor_blink_on_and_show_broken
-            ELSIF pending_floor_blink_on /= {} THEN
-                step_floor_blink_on
-            ELSIF door_state = door_open &
-                  door_open_timer < DOOR_OPEN_LIMIT &
-                  door_open_timer + 1 >= DOOR_OPEN_LIMIT THEN
-                show_panel_broken
             END
         END;
 
@@ -231,8 +217,7 @@ OPERATIONS
                 button_press : ran(button_dir_press)
             )
         THEN
-            release_floor_and_dir_buttons ||
-            reset_all_button_timers
+            release_and_reset_buttons
         END;
         
     
@@ -372,8 +357,7 @@ OPERATIONS
             curr_state = rest &
             door_state = door_open
         THEN
-            enter_maintenance_mode ||
-            reset_all_button_timers ||
+            enter_maintenance_and_reset ||
             floor_button_unprocessed := {} ||
             dir_button_unprocessed := {}
         END;
@@ -426,8 +410,7 @@ OPERATIONS
             (cabin_broken = FALSE or maintenance_mode = TRUE)
             
         THEN
-            release_floor_button(ffloor) ||
-            reset_button_floor_timer(ffloor) 
+            release_internal_and_reset(ffloor) 
         END;
 
     /* Two-phase external up request. */
@@ -466,8 +449,7 @@ OPERATIONS
             button_dir_press(ffloor, button_dir_up) = button_press &
             (cabin_broken = FALSE or maintenance_mode = TRUE)
         THEN
-            release_dir_button(ffloor, button_dir_up) ||
-            reset_button_dir_timer(ffloor, button_dir_up)
+            release_up_and_reset(ffloor)
         END;
 
     /* Two-phase external down request. */
@@ -506,8 +488,7 @@ OPERATIONS
             button_dir_press(ffloor, button_dir_down) = button_press &
             (cabin_broken = FALSE or maintenance_mode = TRUE)
         THEN
-            release_dir_button(ffloor, button_dir_down) ||
-            reset_button_dir_timer(ffloor, button_dir_down)
+            release_down_and_reset(ffloor)
         END;
 
     /* HLR-005: cancel a non-last internal request after the hold time. */
@@ -522,8 +503,7 @@ OPERATIONS
             card(internal_requests) > 1 &
             ffloor : floor_button_unprocessed
         THEN
-            cancel_internal_hold(ffloor) ||
-            reset_button_floor_timer(ffloor) ||
+            cancel_internal_and_reset(ffloor) ||
             floor_button_unprocessed := floor_button_unprocessed - {ffloor}
         END;
 
@@ -539,8 +519,7 @@ OPERATIONS
             ffloor /: pending_floor_blink_on &
             ffloor /: pending_floor_blink_off 
         THEN
-            reject_last_internal_hold(ffloor) ||
-            reset_button_floor_timer(ffloor) ||
+            reject_internal_and_reset(ffloor) ||
             floor_button_unprocessed := floor_button_unprocessed - {ffloor}
         END;
 
@@ -555,8 +534,7 @@ OPERATIONS
             ffloor : up_requests &
             (ffloor |-> button_dir_up) : dir_button_unprocessed
         THEN
-            cancel_up_hold(ffloor) ||
-            reset_button_dir_timer(ffloor, button_dir_up) ||
+            cancel_up_and_reset(ffloor) ||
             dir_button_unprocessed := dir_button_unprocessed - {(ffloor |-> button_dir_up)}
         END;
 
@@ -571,8 +549,7 @@ OPERATIONS
             ffloor : down_requests &
             (ffloor |-> button_dir_down) : dir_button_unprocessed
         THEN
-            cancel_down_hold(ffloor) ||
-            reset_button_dir_timer(ffloor, button_dir_down) ||
+            cancel_down_and_reset(ffloor) ||
             dir_button_unprocessed := dir_button_unprocessed - {(ffloor |-> button_dir_down)}
         END;
 
@@ -629,9 +606,7 @@ OPERATIONS
             door_state = door_open &
             door_state_changed = FALSE
         THEN
-            close_automatically ||
-            reset_open_door_timer_and_clear_broken ||
-            update_panel_display(curr_floor, panel_direction_of(curr_state)) ||
+            close_door_auto_and_refresh ||
             door_state_changed := TRUE
         END;
 
@@ -645,8 +620,7 @@ OPERATIONS
             button_door_press(button_door_open) = button_press &
             door_state_changed = FALSE
         THEN
-            open_immediately ||
-            clear_door_led_and_display(button_door_open, curr_floor, panel_direction_of(curr_state)) ||
+            open_door_immediate_and_clear ||
             door_state_changed := TRUE
         END;
 
@@ -658,9 +632,7 @@ OPERATIONS
             button_door_press(button_door_close) = button_press &
             door_state_changed = FALSE
         THEN
-            close_immediately ||
-            reset_open_door_timer_and_clear_broken ||
-            clear_door_led_and_display(button_door_close, curr_floor, panel_direction_of(curr_state)) ||
+            close_door_immediate_and_clear ||
             door_state_changed := TRUE
         END
 

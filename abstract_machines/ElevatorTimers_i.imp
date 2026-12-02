@@ -117,7 +117,7 @@ OPERATIONS
             cabin_broken := FALSE
         END;
 
-    tick(active_dir, active_floor, door_open) =
+    tick(active_dir, active_floor, door_is_open) =
         BEGIN
             VAR ii, bb, tt IN
                 ii := 1;
@@ -170,7 +170,7 @@ OPERATIONS
                     4 - ii
                 END
             END;
-            IF door_open = TRUE THEN
+            IF door_is_open = TRUE THEN
                 VAR vv IN
                     vv := door_open_timer + 1;
                     door_open_timer := vv;
@@ -189,6 +189,39 @@ OPERATIONS
     unset_cabin_broken =
         BEGIN
             cabin_broken := FALSE
+        END;
+
+    tick_door =
+        VAR vv IN
+            vv := door_open_timer + 1;
+            door_open_timer := vv;
+            IF vv >= 120 THEN
+                cabin_broken := TRUE
+            END
+        END;
+
+    res <-- get_button_dir_timer(ffloor, ddir) =
+        BEGIN
+            IF ddir = button_dir_up THEN
+                res := up_timer(ffloor)
+            ELSE
+                res := down_timer(ffloor)
+            END
+        END;
+
+    res <-- get_button_floor_timer(ffloor) =
+        BEGIN
+            res := floor_timer(ffloor)
+        END;
+
+    res <-- get_door_open_timer =
+        BEGIN
+            res := door_open_timer
+        END;
+
+    res <-- is_cabin_broken =
+        BEGIN
+            res := cabin_broken
         END
 
 END

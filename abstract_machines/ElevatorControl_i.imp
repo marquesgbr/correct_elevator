@@ -1,0 +1,371 @@
+/* ElevatorControl_i
+ * B0 implementation of the top-level elevator controller.
+ * All dependencies are reached through the single RequestService import.
+ */
+IMPLEMENTATION
+    ElevatorControl_i
+
+REFINES
+    ElevatorControl
+
+SEES
+    ElevatorContext
+
+IMPORTS
+    RequestService
+
+VALUES
+    panel_direction_of =
+        {rest |-> panel_dir_inactive,
+         moving_up |-> panel_dir_up,
+         moving_down |-> panel_dir_down}
+
+CONCRETE_VARIABLES
+    door_changed,
+    floor_unproc,
+    up_unproc,
+    down_unproc
+
+INVARIANT
+    door_changed : BOOL &
+    floor_unproc : 1..3 --> BOOL &
+    up_unproc : 1..2 --> BOOL &
+    down_unproc : 2..3 --> BOOL &
+
+    door_changed = door_state_changed &
+    floor_button_unprocessed =
+        {ff | ff : FLOORS & floor_unproc(ff) = TRUE} &
+    dir_button_unprocessed =
+        {bb | bb : BUTTONS_IN_FLOORS &
+              ((bb = (MIN_FLOOR |-> button_dir_up) & up_unproc(MIN_FLOOR) = TRUE) or
+               (bb = ((MIN_FLOOR + 1) |-> button_dir_up) & up_unproc(MIN_FLOOR + 1) = TRUE) or
+               (bb = ((MIN_FLOOR + 1) |-> button_dir_down) & down_unproc(MIN_FLOOR + 1) = TRUE) or
+               (bb = (MAX_FLOOR |-> button_dir_down) & down_unproc(MAX_FLOOR) = TRUE))}
+
+INITIALISATION
+    door_changed := FALSE;
+    floor_unproc(1) := FALSE;
+    floor_unproc(2) := FALSE;
+    floor_unproc(3) := FALSE;
+    up_unproc(1) := FALSE;
+    up_unproc(2) := FALSE;
+    down_unproc(2) := FALSE;
+    down_unproc(3) := FALSE
+
+OPERATIONS
+
+    refresh_display =
+        VAR cf, st, pd IN
+            cf <-- get_current_floor;
+            st <-- get_movement_state;
+            pd := panel_dir_inactive;
+            IF st = moving_up THEN pd := panel_dir_up
+            ELSIF st = moving_down THEN pd := panel_dir_down
+            END;
+            update_panel_display(cf, pd)
+        END;
+
+    advance_time =
+        BEGIN
+            VAR pp, rr, tt IN
+                pp := FALSE; rr := FALSE; tt := 0;
+                pp <-- is_dir_button_pressed(1, button_dir_up);
+                rr <-- is_up_request_active(1);
+                tt <-- get_button_dir_timer(1, button_dir_up);
+                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_dir_timer(1, button_dir_up) END;
+                pp <-- is_dir_button_pressed(2, button_dir_up);
+                rr <-- is_up_request_active(2);
+                tt <-- get_button_dir_timer(2, button_dir_up);
+                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_dir_timer(2, button_dir_up) END;
+                pp <-- is_dir_button_pressed(2, button_dir_down);
+                rr <-- is_down_request_active(2);
+                tt <-- get_button_dir_timer(2, button_dir_down);
+                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_dir_timer(2, button_dir_down) END;
+                pp <-- is_dir_button_pressed(3, button_dir_down);
+                rr <-- is_down_request_active(3);
+                tt <-- get_button_dir_timer(3, button_dir_down);
+                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_dir_timer(3, button_dir_down) END;
+                pp <-- is_floor_button_pressed(1);
+                rr <-- is_internal_request_active(1);
+                tt <-- get_button_floor_timer(1);
+                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_floor_timer(1) END;
+                pp <-- is_floor_button_pressed(2);
+                rr <-- is_internal_request_active(2);
+                tt <-- get_button_floor_timer(2);
+                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_floor_timer(2) END;
+                pp <-- is_floor_button_pressed(3);
+                rr <-- is_internal_request_active(3);
+                tt <-- get_button_floor_timer(3);
+                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_floor_timer(3) END;
+                pp <-- is_door_open;
+                tt <-- get_door_open_timer;
+                IF pp = TRUE & tt < 120 THEN tick_door END
+            END;
+            door_changed := FALSE;
+            VAR ii, tt IN
+                ii := 1; tt := 0;
+                WHILE ii <= 3 DO
+                    tt <-- get_button_floor_timer(ii);
+                    IF tt >= 3 THEN floor_unproc(ii) := TRUE END;
+                    ii := ii + 1
+                INVARIANT ii : 1..4
+                VARIANT 4 - ii
+                END;
+                ii := 1;
+                WHILE ii <= 2 DO
+                    tt <-- get_button_dir_timer(ii, button_dir_up);
+                    IF tt >= 3 THEN up_unproc(ii) := TRUE END;
+                    ii := ii + 1
+                INVARIANT ii : 1..3
+                VARIANT 3 - ii
+                END;
+                ii := 2;
+                WHILE ii <= 3 DO
+                    tt <-- get_button_dir_timer(ii, button_dir_down);
+                    IF tt >= 3 THEN down_unproc(ii) := TRUE END;
+                    ii := ii + 1
+                INVARIANT ii : 2..4
+                VARIANT 4 - ii
+                END
+            END;
+            VAR ha, dr, dt, nt IN
+                ha := FALSE; dr := FALSE; dt := 0; nt := 0;
+                ha <-- has_pending_floor_blink_on;
+                dr <-- is_door_open;
+                dt <-- get_door_open_timer;
+                nt := dt + 1;
+                IF ha = TRUE & dr = TRUE & dt < 120 & nt >= 120 THEN
+                    step_floor_blink_on_and_show_broken
+                ELSIF ha = TRUE THEN
+                    step_floor_blink_on
+                ELSIF dr = TRUE & dt < 120 & nt >= 120 THEN
+                    show_panel_broken
+                END
+            END
+        END;
+
+    advance_broken_time =
+        BEGIN
+            release_and_reset_buttons
+        END;
+
+    select_request =
+        BEGIN
+            select_next_request
+        END;
+
+    start_travel =
+        VAR ar, cf IN
+            ar <-- get_active_request;
+            cf <-- get_current_floor;
+            IF ar > cf THEN start_moving(up) ELSE start_moving(down) END
+        END;
+
+    move_travel =
+        BEGIN
+            move_one_floor
+        END;
+
+    stop_at_target =
+        BEGIN
+            stop_cabin
+        END;
+
+    serve_target =
+        BEGIN
+            serve_active_request
+        END;
+
+    advance_to_cancellation_stop =
+        BEGIN
+            stop_at_next_floor
+        END;
+
+    add_passenger_weight(ww) =
+        BEGIN
+            add_cabin_weight(ww)
+        END;
+
+    remove_passenger_weight(ww) =
+        BEGIN
+            remove_cabin_weight(ww)
+        END;
+
+    zero_weight =
+        BEGIN
+            zero_cabin_weight
+        END;
+
+    insert_key_event =
+        BEGIN
+            insert_maintenance_key
+        END;
+
+    start_maintenance =
+        BEGIN
+            enter_maintenance_and_reset;
+            floor_unproc(1) := FALSE;
+            floor_unproc(2) := FALSE;
+            floor_unproc(3) := FALSE;
+            up_unproc(1) := FALSE;
+            up_unproc(2) := FALSE;
+            down_unproc(2) := FALSE;
+            down_unproc(3) := FALSE
+        END;
+
+    stop_maintenance =
+        BEGIN
+            exit_maintenance_mode
+        END;
+
+    press_internal(ffloor) =
+        VAR mm, bb IN
+            mm := FALSE; bb := FALSE;
+            mm <-- is_maintenance_mode;
+            bb <-- is_cabin_broken;
+            IF mm = TRUE THEN
+                press_floor_button_and_blink_off(ffloor)
+            ELSIF bb = TRUE THEN
+                press_floor_button(ffloor)
+            ELSE
+                press_floor_button(ffloor);
+                floor_unproc(ffloor) := TRUE
+            END
+        END;
+
+    register_internal(ffloor) =
+        BEGIN
+            register_internal_request(ffloor);
+            floor_unproc(ffloor) := FALSE
+        END;
+
+    release_internal(ffloor) =
+        BEGIN
+            release_internal_and_reset(ffloor);
+            floor_unproc(ffloor) := FALSE
+        END;
+
+    press_up(ffloor) =
+        VAR mm, bb IN
+            mm := FALSE; bb := FALSE;
+            mm <-- is_maintenance_mode;
+            bb <-- is_cabin_broken;
+            IF mm = TRUE THEN
+                press_dir_button_and_blink_off(ffloor, button_dir_up)
+            ELSIF bb = TRUE THEN
+                press_dir_button(ffloor, button_dir_up)
+            ELSE
+                press_dir_button(ffloor, button_dir_up);
+                up_unproc(ffloor) := TRUE
+            END
+        END;
+
+    register_up(ffloor) =
+        BEGIN
+            register_up_request(ffloor);
+            up_unproc(ffloor) := FALSE
+        END;
+
+    release_up(ffloor) =
+        BEGIN
+            release_up_and_reset(ffloor);
+            up_unproc(ffloor) := FALSE
+        END;
+
+    press_down(ffloor) =
+        VAR mm, bb IN
+            mm := FALSE; bb := FALSE;
+            mm <-- is_maintenance_mode;
+            bb <-- is_cabin_broken;
+            IF mm = TRUE THEN
+                press_dir_button_and_blink_off(ffloor, button_dir_down)
+            ELSIF bb = TRUE THEN
+                press_dir_button(ffloor, button_dir_down)
+            ELSE
+                press_dir_button(ffloor, button_dir_down);
+                down_unproc(ffloor) := TRUE
+            END
+        END;
+
+    register_down(ffloor) =
+        BEGIN
+            register_down_request(ffloor);
+            down_unproc(ffloor) := FALSE
+        END;
+
+    release_down(ffloor) =
+        BEGIN
+            release_down_and_reset(ffloor);
+            down_unproc(ffloor) := FALSE
+        END;
+
+    cancel_internal_by_time(ffloor) =
+        BEGIN
+            cancel_internal_and_reset(ffloor);
+            floor_unproc(ffloor) := FALSE
+        END;
+
+    reject_last_internal_by_time(ffloor) =
+        BEGIN
+            reject_internal_and_reset(ffloor);
+            floor_unproc(ffloor) := FALSE
+        END;
+
+    cancel_up_by_time(ffloor) =
+        BEGIN
+            cancel_up_and_reset(ffloor);
+            up_unproc(ffloor) := FALSE
+        END;
+
+    cancel_down_by_time(ffloor) =
+        BEGIN
+            cancel_down_and_reset(ffloor);
+            down_unproc(ffloor) := FALSE
+        END;
+
+    press_door(dbutton) =
+        VAR mm IN
+            mm := FALSE;
+            mm <-- is_maintenance_mode;
+            IF mm = TRUE THEN
+                press_door_button_and_blink_off(dbutton)
+            ELSE
+                press_door_button(dbutton)
+            END
+        END;
+
+    release_door(dbutton) =
+        BEGIN
+            release_door_button(dbutton)
+        END;
+
+    advance_maintenance_time =
+        BEGIN
+            complete_pending_off
+        END;
+
+    open_door_automatically =
+        BEGIN
+            open_automatically;
+            door_changed := TRUE
+        END;
+
+    close_door_automatically =
+        BEGIN
+            close_door_auto_and_refresh;
+            door_changed := TRUE
+        END;
+
+    open_door_immediately =
+        BEGIN
+            open_door_immediate_and_clear;
+            door_changed := TRUE
+        END;
+
+    close_door_immediately =
+        BEGIN
+            close_door_immediate_and_clear;
+            door_changed := TRUE
+        END
+
+END

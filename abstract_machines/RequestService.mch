@@ -6,14 +6,15 @@ MACHINE
     RequestService
 
 SEES
-    ElevatorContext,
-    CabinDoor
+    ElevatorContext
 
 INCLUDES
     CabinState,
     ElevatorRequests,
     CabinCapacity,
-    ElevatorMaintenance
+    ElevatorMaintenance,
+    CabinDoor,
+    ElevatorTimers
 
 PROMOTES
     change_direction,
@@ -44,7 +45,56 @@ PROMOTES
 
     register_internal_request,
     register_up_request,
-    register_down_request
+    register_down_request,
+
+    open_automatically,
+    close_automatically,
+    open_immediately,
+    close_immediately,
+    get_door_state,
+    is_door_open,
+    is_door_closed,
+
+    increase_button_dir_timer,
+    increase_button_floor_timer,
+    reset_button_dir_timer,
+    reset_button_floor_timer,
+    reset_all_button_timers,
+    reset_open_door_timer_and_clear_broken,
+    tick,
+    tick_door,
+    set_cabin_broken,
+    unset_cabin_broken,
+    get_button_dir_timer,
+    get_button_floor_timer,
+    get_door_open_timer,
+    is_cabin_broken,
+
+    insert_key,
+    enter_maintenance,
+    remove_key,
+    is_key_inserted,
+    is_maintenance_mode,
+
+    has_active_requests,
+    has_internal_requests,
+    has_up_requests,
+    has_down_requests,
+    has_requests_in_direction,
+    is_request_active,
+    is_internal_request_active,
+    is_up_request_active,
+    is_down_request_active,
+    has_pending_floor_blink_on,
+    is_dir_button_pressed,
+    is_floor_button_pressed,
+    is_door_button_pressed,
+    get_dir_led,
+    get_floor_led,
+    get_door_led,
+    are_all_leds_inactive,
+    get_panel_floor,
+    get_panel_direction
 
 CONSTANTS
     NO_REQUEST
@@ -356,6 +406,185 @@ OPERATIONS
     res <-- should_stop_at_next_floor =
         BEGIN
             res := stop_at_next_floor_requested
+        END;
+
+    /* Composite operations used by ElevatorControl. Each is one abstract
+       operation, so the caller does not combine several RequestService calls
+       in a single parallel substitution. */
+    advance_control_time(active_dir, active_floor, door_is_open) =
+        PRE
+            active_dir : (1..3) * BUTTON_DIR_OPTIONS --> BOOL &
+            active_floor : 1..3 --> BOOL &
+            door_is_open : BOOL &
+            cabin_broken = FALSE &
+            maintenance_mode = FALSE
+        THEN
+            tick(active_dir, active_floor, door_is_open) ||
+            IF pending_floor_blink_on /= {} &
+               door_state = door_open &
+               door_open_timer + 1 < DOOR_OPEN_LIMIT &
+               door_open_timer + 2 >= DOOR_OPEN_LIMIT THEN
+                step_floor_blink_on_and_show_broken
+            ELSIF pending_floor_blink_on /= {} THEN
+                step_floor_blink_on
+            ELSIF door_state = door_open &
+                  door_open_timer + 1 < DOOR_OPEN_LIMIT &
+                  door_open_timer + 2 >= DOOR_OPEN_LIMIT THEN
+                show_panel_broken
+            END
+        END;
+
+    release_and_reset_buttons =
+        BEGIN
+            release_floor_and_dir_buttons ||
+            reset_all_button_timers
+        END;
+
+    enter_maintenance_and_reset =
+        PRE
+            key_inserted = TRUE &
+            maintenance_mode = FALSE &
+            curr_state = rest
+        THEN
+            enter_maintenance ||
+            cancel_all_requests_for_maintenance ||
+            curr_active_request := NO_REQUEST ||
+            stop_at_next_floor_requested := FALSE ||
+            reset_all_button_timers
+        END;
+
+    release_internal_and_reset(ffloor) =
+        PRE
+            ffloor : FLOORS
+        THEN
+            release_floor_button(ffloor) ||
+            reset_button_floor_timer(ffloor)
+        END;
+
+    release_up_and_reset(ffloor) =
+        PRE
+            ffloor : MIN_FLOOR..(MAX_FLOOR - 1)
+        THEN
+            release_dir_button(ffloor, button_dir_up) ||
+            reset_button_dir_timer(ffloor, button_dir_up)
+        END;
+
+    release_down_and_reset(ffloor) =
+        PRE
+            ffloor : (MIN_FLOOR + 1)..MAX_FLOOR
+        THEN
+            release_dir_button(ffloor, button_dir_down) ||
+            reset_button_dir_timer(ffloor, button_dir_down)
+        END;
+
+    cancel_internal_and_reset(ffloor) =
+        PRE
+            ffloor : INT &
+            ffloor : FLOORS &
+            ffloor : internal_requests &
+            card(internal_requests) > 1
+        THEN
+            cancel_internal_by_hold(ffloor) ||
+            IF curr_active_request = ffloor THEN
+                curr_active_request := NO_REQUEST
+            END ||
+            IF curr_active_request = ffloor & curr_state /= rest THEN
+                stop_at_next_floor_requested := TRUE
+            ELSIF curr_active_request = ffloor THEN
+                stop_at_next_floor_requested := FALSE
+            END ||
+            reset_button_floor_timer(ffloor)
+        END;
+
+    reject_internal_and_reset(ffloor) =
+        PRE
+            ffloor : INT &
+            ffloor : FLOORS &
+            ffloor : internal_requests &
+            card(internal_requests) = 1
+        THEN
+            blink_last_internal_request(ffloor) ||
+            reset_button_floor_timer(ffloor)
+        END;
+
+    cancel_up_and_reset(ffloor) =
+        PRE
+            ffloor : INT &
+            ffloor : FLOORS &
+            ffloor : up_requests
+        THEN
+            cancel_up_by_hold(ffloor) ||
+            IF curr_active_request = ffloor THEN
+                curr_active_request := NO_REQUEST
+            END ||
+            IF curr_active_request = ffloor & curr_state /= rest THEN
+                stop_at_next_floor_requested := TRUE
+            ELSIF curr_active_request = ffloor THEN
+                stop_at_next_floor_requested := FALSE
+            END ||
+            reset_button_dir_timer(ffloor, button_dir_up)
+        END;
+
+    cancel_down_and_reset(ffloor) =
+        PRE
+            ffloor : INT &
+            ffloor : FLOORS &
+            ffloor : down_requests
+        THEN
+            cancel_down_by_hold(ffloor) ||
+            IF curr_active_request = ffloor THEN
+                curr_active_request := NO_REQUEST
+            END ||
+            IF curr_active_request = ffloor & curr_state /= rest THEN
+                stop_at_next_floor_requested := TRUE
+            ELSIF curr_active_request = ffloor THEN
+                stop_at_next_floor_requested := FALSE
+            END ||
+            reset_button_dir_timer(ffloor, button_dir_down)
+        END;
+
+    close_door_auto_and_refresh =
+        PRE
+            maintenance_mode = FALSE &
+            door_state = door_open
+        THEN
+            IF curr_state = moving_up THEN
+                close_automatically ||
+                reset_open_door_timer_and_clear_broken ||
+                update_panel_display(curr_floor, panel_dir_up)
+            ELSIF curr_state = moving_down THEN
+                close_automatically ||
+                reset_open_door_timer_and_clear_broken ||
+                update_panel_display(curr_floor, panel_dir_down)
+            ELSE
+                close_automatically ||
+                reset_open_door_timer_and_clear_broken ||
+                update_panel_display(curr_floor, panel_dir_inactive)
+            END
+        END;
+
+    open_door_immediate_and_clear =
+        PRE
+            curr_state = rest &
+            cabin_broken = FALSE &
+            maintenance_mode = FALSE &
+            door_state = door_closed &
+            button_door_press(button_door_open) = button_press
+        THEN
+            open_immediately ||
+            clear_door_led_and_display(button_door_open, curr_floor, panel_dir_inactive)
+        END;
+
+    close_door_immediate_and_clear =
+        PRE
+            curr_state = rest &
+            maintenance_mode = FALSE &
+            door_state = door_open &
+            button_door_press(button_door_close) = button_press
+        THEN
+            close_immediately ||
+            reset_open_door_timer_and_clear_broken ||
+            clear_door_led_and_display(button_door_close, curr_floor, panel_dir_inactive)
         END
 
 END

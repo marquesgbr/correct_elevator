@@ -12,14 +12,15 @@ REFINES
     RequestService
 
 SEES
-    ElevatorContext,
-    CabinDoor
+    ElevatorContext
 
 IMPORTS
     CabinState,
     ElevatorRequests,
     CabinCapacity,
-    ElevatorMaintenance
+    ElevatorMaintenance,
+    CabinDoor,
+    ElevatorTimers
 
 PROMOTES
     change_direction,
@@ -48,7 +49,56 @@ PROMOTES
     exit_maintenance_display,
     register_internal_request,
     register_up_request,
-    register_down_request
+    register_down_request,
+
+    open_automatically,
+    close_automatically,
+    open_immediately,
+    close_immediately,
+    get_door_state,
+    is_door_open,
+    is_door_closed,
+
+    increase_button_dir_timer,
+    increase_button_floor_timer,
+    reset_button_dir_timer,
+    reset_button_floor_timer,
+    reset_all_button_timers,
+    reset_open_door_timer_and_clear_broken,
+    tick,
+    tick_door,
+    set_cabin_broken,
+    unset_cabin_broken,
+    get_button_dir_timer,
+    get_button_floor_timer,
+    get_door_open_timer,
+    is_cabin_broken,
+
+    insert_key,
+    enter_maintenance,
+    remove_key,
+    is_key_inserted,
+    is_maintenance_mode,
+
+    has_active_requests,
+    has_internal_requests,
+    has_up_requests,
+    has_down_requests,
+    has_requests_in_direction,
+    is_request_active,
+    is_internal_request_active,
+    is_up_request_active,
+    is_down_request_active,
+    has_pending_floor_blink_on,
+    is_dir_button_pressed,
+    is_floor_button_pressed,
+    is_door_button_pressed,
+    get_dir_led,
+    get_floor_led,
+    get_door_led,
+    are_all_leds_inactive,
+    get_panel_floor,
+    get_panel_direction
 
 VALUES
     NO_REQUEST = 0
@@ -327,6 +377,159 @@ OPERATIONS
     res <-- should_stop_at_next_floor =
         BEGIN
             res := stop_requested
+        END;
+
+    advance_control_time(active_dir, active_floor, door_is_open) =
+        VAR ha, dr, dt, nt IN
+            tick(active_dir, active_floor, door_is_open);
+            ha <-- has_pending_floor_blink_on;
+            dr <-- is_door_open;
+            dt <-- get_door_open_timer;
+            nt := dt + 1;
+            IF ha = TRUE & dr = TRUE & dt < 120 & nt >= 120 THEN
+                step_floor_blink_on_and_show_broken
+            ELSIF ha = TRUE THEN
+                step_floor_blink_on
+            ELSIF dr = TRUE & dt < 120 & nt >= 120 THEN
+                show_panel_broken
+            END
+        END;
+
+    release_and_reset_buttons =
+        BEGIN
+            release_floor_and_dir_buttons;
+            reset_all_button_timers
+        END;
+
+    enter_maintenance_and_reset =
+        BEGIN
+            enter_maintenance;
+            cancel_all_requests_for_maintenance;
+            active_request := NO_REQUEST;
+            stop_requested := FALSE;
+            reset_all_button_timers
+        END;
+
+    release_internal_and_reset(ffloor) =
+        BEGIN
+            release_floor_button(ffloor);
+            reset_button_floor_timer(ffloor)
+        END;
+
+    release_up_and_reset(ffloor) =
+        BEGIN
+            release_dir_button(ffloor, button_dir_up);
+            reset_button_dir_timer(ffloor, button_dir_up)
+        END;
+
+    release_down_and_reset(ffloor) =
+        BEGIN
+            release_dir_button(ffloor, button_dir_down);
+            reset_button_dir_timer(ffloor, button_dir_down)
+        END;
+
+    cancel_internal_and_reset(ffloor) =
+        VAR was, stopped IN
+            was := FALSE;
+            stopped := FALSE;
+            IF active_request = ffloor THEN
+                was := TRUE
+            END;
+            cancel_internal_by_hold(ffloor);
+            IF was = TRUE THEN
+                active_request := NO_REQUEST;
+                stopped <-- is_stopped;
+                IF stopped = FALSE THEN
+                    stop_requested := TRUE
+                ELSE
+                    stop_requested := FALSE
+                END
+            END;
+            reset_button_floor_timer(ffloor)
+        END;
+
+    reject_internal_and_reset(ffloor) =
+        BEGIN
+            blink_last_internal_request(ffloor);
+            reset_button_floor_timer(ffloor)
+        END;
+
+    cancel_up_and_reset(ffloor) =
+        VAR was, stopped IN
+            was := FALSE;
+            stopped := FALSE;
+            IF active_request = ffloor THEN
+                was := TRUE
+            END;
+            cancel_up_by_hold(ffloor);
+            IF was = TRUE THEN
+                active_request := NO_REQUEST;
+                stopped <-- is_stopped;
+                IF stopped = FALSE THEN
+                    stop_requested := TRUE
+                ELSE
+                    stop_requested := FALSE
+                END
+            END;
+            reset_button_dir_timer(ffloor, button_dir_up)
+        END;
+
+    cancel_down_and_reset(ffloor) =
+        VAR was, stopped IN
+            was := FALSE;
+            stopped := FALSE;
+            IF active_request = ffloor THEN
+                was := TRUE
+            END;
+            cancel_down_by_hold(ffloor);
+            IF was = TRUE THEN
+                active_request := NO_REQUEST;
+                stopped <-- is_stopped;
+                IF stopped = FALSE THEN
+                    stop_requested := TRUE
+                ELSE
+                    stop_requested := FALSE
+                END
+            END;
+            reset_button_dir_timer(ffloor, button_dir_down)
+        END;
+
+    close_door_auto_and_refresh =
+        VAR cf, st, pd IN
+            close_automatically;
+            reset_open_door_timer_and_clear_broken;
+            cf <-- get_current_floor;
+            st <-- get_movement_state;
+            pd := panel_dir_inactive;
+            IF st = moving_up THEN pd := panel_dir_up
+            ELSIF st = moving_down THEN pd := panel_dir_down
+            END;
+            update_panel_display(cf, pd)
+        END;
+
+    open_door_immediate_and_clear =
+        VAR cf, st, pd IN
+            open_immediately;
+            cf <-- get_current_floor;
+            st <-- get_movement_state;
+            pd := panel_dir_inactive;
+            IF st = moving_up THEN pd := panel_dir_up
+            ELSIF st = moving_down THEN pd := panel_dir_down
+            END;
+            clear_door_led_and_display(button_door_open, cf, pd)
+        END;
+
+    close_door_immediate_and_clear =
+        VAR cf, st, pd IN
+            close_immediately;
+            reset_open_door_timer_and_clear_broken;
+            cf <-- get_current_floor;
+            st <-- get_movement_state;
+            pd := panel_dir_inactive;
+            IF st = moving_up THEN pd := panel_dir_up
+            ELSIF st = moving_down THEN pd := panel_dir_down
+            END;
+            clear_door_led_and_display(button_door_close, cf, pd)
         END
 
 END
