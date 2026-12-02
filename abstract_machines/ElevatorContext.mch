@@ -9,11 +9,11 @@ SETS
     BUTTON_DIR_OPTIONS = {button_dir_up, button_dir_down}
 
 ABSTRACT_CONSTANTS
-    FLOORS,
     BUTTONS_IN_FLOORS
 
 
 CONSTANTS
+    FLOORS,
     MAX_FLOOR,
     MIN_FLOOR,
     MAX_CAPACITY
