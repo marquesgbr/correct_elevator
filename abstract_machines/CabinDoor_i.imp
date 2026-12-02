@@ -1,0 +1,67 @@
+/* CabinDoor_i
+ * Implementation of CabinDoor.
+ *
+ * An implementation cannot read the abstract variable curr_state of the seen
+ * CabinState machine. The door operations therefore use the is_stopped query.
+ */
+IMPLEMENTATION
+    CabinDoor_i
+
+REFINES
+    CabinDoor
+
+SEES
+    CabinState
+
+CONCRETE_VARIABLES
+    door_state
+
+INITIALISATION
+    door_state := door_open
+
+OPERATIONS
+
+    open_automatically = VAR stopped IN
+        stopped <-- is_stopped;
+        IF stopped = TRUE & door_state = door_closed THEN
+            door_state := door_open
+        END
+    END;
+
+    close_automatically =
+        BEGIN
+            IF door_state = door_open THEN
+                door_state := door_closed
+            END
+        END;
+
+    open_immediately = VAR stopped IN
+        stopped <-- is_stopped;
+        IF stopped = TRUE & door_state = door_closed THEN
+            door_state := door_open
+        END
+    END;
+
+    close_immediately = VAR stopped IN
+        stopped <-- is_stopped;
+        IF stopped = TRUE & door_state = door_open THEN
+            door_state := door_closed
+        END
+    END;
+
+    res <-- get_door_state =
+        BEGIN
+            res := door_state
+        END;
+
+    res <-- is_door_open =
+        BEGIN
+            res := bool(door_state = door_open)
+        END;
+
+    res <-- is_door_closed =
+        BEGIN
+            res := bool(door_state = door_closed)
+        END
+
+END

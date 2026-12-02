@@ -1,0 +1,98 @@
+/* CabinState_i
+ * Implementation of CabinState.
+ *
+ * curr_floor is kept abstract in CabinState. The concrete variable cf : INT
+ * is linked to it by the gluing invariant cf = curr_floor.
+ */
+IMPLEMENTATION
+    CabinState_i
+
+REFINES
+    CabinState
+
+SEES
+    ElevatorContext
+
+CONCRETE_VARIABLES
+    cf,
+    curr_state
+
+INVARIANT
+    cf : INT &
+    cf = curr_floor
+
+INITIALISATION
+    cf := MIN_FLOOR;
+    curr_state := rest
+
+OPERATIONS
+
+    change_direction(direction) =
+        BEGIN
+            IF direction = up & cf < MAX_FLOOR THEN
+                curr_state := moving_up
+            ELSIF direction = down & cf > MIN_FLOOR THEN
+                curr_state := moving_down
+            ELSE
+                curr_state := rest
+            END
+        END;
+
+    move_cabin =
+        BEGIN
+            IF curr_state = moving_up & cf < MAX_FLOOR THEN
+                cf := cf + 1;
+                IF cf = MAX_FLOOR THEN
+                    curr_state := rest
+                END
+            ELSIF curr_state = moving_down & cf > MIN_FLOOR THEN
+                cf := cf - 1;
+                IF cf = MIN_FLOOR THEN
+                    curr_state := rest
+                END
+            END
+        END;
+
+    advance_and_stop =
+        BEGIN
+            IF curr_state = moving_up THEN
+                cf := cf + 1;
+                curr_state := rest
+            ELSE
+                cf := cf - 1;
+                curr_state := rest
+            END
+        END;
+
+    res <-- get_current_floor =
+        BEGIN
+            res := cf
+        END;
+
+    res <-- get_movement_state =
+        BEGIN
+            res := curr_state
+        END;
+
+    res <-- get_direction =
+        BEGIN
+            IF curr_state = moving_up THEN
+                res := up
+            ELSIF curr_state = moving_down THEN
+                res := down
+            ELSE
+                res := stop
+            END
+        END;
+
+    res <-- is_moving =
+        BEGIN
+            res := bool(curr_state /= rest)
+        END;
+
+    res <-- is_stopped =
+        BEGIN
+            res := bool(curr_state = rest)
+        END
+
+END

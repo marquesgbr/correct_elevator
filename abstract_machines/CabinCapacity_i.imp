@@ -1,0 +1,56 @@
+/* CabinCapacity_i
+ * Implementation of CabinCapacity.
+ *
+ * curr_weight and exceeds_capacity are homonymous with the abstract
+ * variables, so the gluing invariant is implicit. The weight is updated
+ * before recomputing exceeds_capacity because B0 conditions cannot compare
+ * arithmetic expressions directly.
+ */
+IMPLEMENTATION
+    CabinCapacity_i
+
+REFINES
+    CabinCapacity
+
+SEES
+    ElevatorContext
+
+CONCRETE_VARIABLES
+    curr_weight,
+    exceeds_capacity
+
+INITIALISATION
+    curr_weight := 0;
+    exceeds_capacity := FALSE
+
+OPERATIONS
+
+    add_weight(ww) =
+        BEGIN
+            curr_weight := curr_weight + ww;
+            exceeds_capacity := bool(curr_weight > MAX_CAPACITY)
+        END;
+
+    remove_weight(ww) =
+        BEGIN
+            curr_weight := curr_weight - ww;
+            exceeds_capacity := bool(curr_weight > MAX_CAPACITY)
+        END;
+
+    reset_weight =
+        BEGIN
+            curr_weight := 0;
+            exceeds_capacity := FALSE
+        END;
+
+    res <-- is_overweight =
+        BEGIN
+            res := exceeds_capacity
+        END;
+
+    res <-- can_move =
+        BEGIN
+            res := bool(not(exceeds_capacity = TRUE))
+        END
+
+END
