@@ -12,16 +12,17 @@ MACHINE
 SEES
     ElevatorContext,
     CabinDoor,
-    ElevatorMaintenance
+    ElevatorMaintenance,
+    ElevatorRequests
 
 CONSTANTS
     BUTTON_HOLD_LIMIT,
     DOOR_OPEN_LIMIT
 
 PROPERTIES
-    BUTTON_HOLD_LIMIT : INTEGER &
+    BUTTON_HOLD_LIMIT : NAT &
     BUTTON_HOLD_LIMIT = 3 &
-    DOOR_OPEN_LIMIT : INTEGER &
+    DOOR_OPEN_LIMIT : 0..1000 &
     DOOR_OPEN_LIMIT = 120 
 
 VARIABLES
@@ -54,6 +55,7 @@ OPERATIONS
     
     increase_button_dir_timer(ffloor, ddir) =
     PRE
+        ffloor : INT &
         ffloor : FLOORS &
         ddir : BUTTON_DIR_OPTIONS &
         (ffloor, ddir) : BUTTONS_IN_FLOORS &
@@ -65,30 +67,9 @@ OPERATIONS
     END;
     
     
-    update_button_dir_timers(active_dir) =
-    PRE
-        active_dir <: BUTTONS_IN_FLOORS
-    THEN
-        button_dir_timer :=
-            button_dir_timer <+
-            %bb.(bb : {xx | xx : active_dir &
-                            button_dir_timer(xx) < BUTTON_HOLD_LIMIT} |
-                    button_dir_timer(bb) + 1)
-    END;
-
-    update_button_floor_timers(active_floor) =
-    PRE
-        active_floor <: FLOORS
-    THEN
-        button_floor_timer :=
-            button_floor_timer <+
-            %ff.(ff : {xx | xx : active_floor &
-                            button_floor_timer(xx) < BUTTON_HOLD_LIMIT} |
-                    button_floor_timer(ff) + 1)
-    END;
-    
     increase_button_floor_timer(ffloor) =
     PRE
+        ffloor : INT &
         ffloor : FLOORS &
         button_floor_timer(ffloor) < BUTTON_HOLD_LIMIT &
         cabin_broken = FALSE &
@@ -99,6 +80,7 @@ OPERATIONS
     
     reset_button_dir_timer(ffloor, ddir) =
     PRE
+        ffloor : INT &
         ffloor : FLOORS &
         ddir : BUTTON_DIR_OPTIONS &
         (ffloor, ddir) : BUTTONS_IN_FLOORS
@@ -108,6 +90,7 @@ OPERATIONS
 
     reset_button_floor_timer(ffloor) =
     PRE
+        ffloor : INT &
         ffloor : FLOORS
     THEN
         button_floor_timer(ffloor) := 0
@@ -127,22 +110,25 @@ OPERATIONS
         cabin_broken := FALSE
     END;
     
-    tick(active_dir, active_floor) =
+    tick =
     PRE
-        active_dir <: BUTTONS_IN_FLOORS &
-        active_floor <: FLOORS &
         cabin_broken = FALSE &
         maintenance_mode = FALSE
     THEN
         button_dir_timer :=
             button_dir_timer <+
-            %bb.(bb : {xx | xx : active_dir &
+            %bb.(bb : {xx | xx : BUTTONS_IN_FLOORS &
+                            button_dir_press(xx) = button_press &
+                            (xx : (up_requests * {button_dir_up}) or
+                             xx : (down_requests * {button_dir_down})) &
                             button_dir_timer(xx) < BUTTON_HOLD_LIMIT} |
                     button_dir_timer(bb) + 1) ||
 
         button_floor_timer :=
             button_floor_timer <+
-            %ff.(ff : {xx | xx : active_floor &
+            %ff.(ff : {xx | xx : FLOORS &
+                            button_floor_press(xx) = button_press &
+                            xx : internal_requests &
                             button_floor_timer(xx) < BUTTON_HOLD_LIMIT} |
                     button_floor_timer(ff) + 1) ||
 
@@ -168,7 +154,34 @@ OPERATIONS
         cabin_broken = TRUE
     THEN
         cabin_broken := FALSE
-        END
-    
+    END;
+
+    res <-- get_button_dir_timer(ffloor, ddir) =
+    PRE
+        ffloor : INT &
+        ffloor : FLOORS &
+        ddir : BUTTON_DIR_OPTIONS &
+        (ffloor, ddir) : BUTTONS_IN_FLOORS
+    THEN
+        res := button_dir_timer(ffloor, ddir)
+    END;
+
+    res <-- get_button_floor_timer(ffloor) =
+    PRE
+        ffloor : INT &
+        ffloor : FLOORS
+    THEN
+        res := button_floor_timer(ffloor)
+    END;
+
+    res <-- get_door_open_timer =
+    BEGIN
+        res := door_open_timer
+    END;
+
+    res <-- is_cabin_broken =
+    BEGIN
+        res := cabin_broken
+    END
 
 END

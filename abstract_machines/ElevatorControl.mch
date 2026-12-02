@@ -17,7 +17,7 @@ INCLUDES
     CabinDoor,
     ElevatorTimers
 
-CONSTANTS
+ABSTRACT_CONSTANTS
     panel_direction_of
 
 PROPERTIES
@@ -182,18 +182,7 @@ OPERATIONS
             dir_button_unprocessed = {}
             
         THEN
-            tick(
-                {bb | bb : BUTTONS_IN_FLOORS &
-                        button_dir_press(bb) = button_press &
-                        bb : (up_requests * {button_dir_up})}
-                \/
-                {bb | bb : BUTTONS_IN_FLOORS &
-                        button_dir_press(bb) = button_press &
-                        bb : (down_requests * {button_dir_down})},
-                {ff | ff : FLOORS &
-                        button_floor_press(ff) = button_press &
-                        ff : internal_requests}
-            ) || 
+            tick || 
             door_state_changed := FALSE ||
             IF BUTTON_HOLD_LIMIT : ran(button_floor_timer) THEN
                 floor_button_unprocessed := 
@@ -391,6 +380,7 @@ OPERATIONS
     /* Two-phase internal request: record the press, then register. */
     press_internal(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             button_floor_press(ffloor) = button_released
         THEN
@@ -407,6 +397,7 @@ OPERATIONS
     
     register_internal(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             button_floor_press(ffloor) = button_press &
             button_floor_timer(ffloor) /= BUTTON_HOLD_LIMIT &
@@ -421,6 +412,7 @@ OPERATIONS
 
     release_internal(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             ffloor /: floor_button_unprocessed &
             button_floor_press(ffloor) = button_press &
@@ -434,6 +426,7 @@ OPERATIONS
     /* Two-phase external up request. */
     press_up(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : MIN_FLOOR..(MAX_FLOOR - 1) &
             button_dir_press(ffloor, button_dir_up) = button_released
         THEN
@@ -449,6 +442,7 @@ OPERATIONS
 
     register_up(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : MIN_FLOOR..(MAX_FLOOR - 1) &
             button_dir_press(ffloor, button_dir_up) = button_press &
             button_dir_timer(ffloor, button_dir_up) /= BUTTON_HOLD_LIMIT &
@@ -462,6 +456,7 @@ OPERATIONS
 
     release_up(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : MIN_FLOOR..(MAX_FLOOR - 1) &
             (ffloor |-> button_dir_up) /: dir_button_unprocessed &
             button_dir_press(ffloor, button_dir_up) = button_press &
@@ -474,6 +469,7 @@ OPERATIONS
     /* Two-phase external down request. */
     press_down(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : (MIN_FLOOR + 1)..MAX_FLOOR &
             button_dir_press(ffloor, button_dir_down) = button_released
         THEN
@@ -489,6 +485,7 @@ OPERATIONS
 
     register_down(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : (MIN_FLOOR + 1)..MAX_FLOOR &
             button_dir_press(ffloor, button_dir_down) = button_press &
             button_dir_timer(ffloor, button_dir_down) /= BUTTON_HOLD_LIMIT &
@@ -502,6 +499,7 @@ OPERATIONS
 
     release_down(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : (MIN_FLOOR + 1)..MAX_FLOOR &
             (ffloor |-> button_dir_down) /: dir_button_unprocessed &
             button_dir_press(ffloor, button_dir_down) = button_press &
@@ -514,6 +512,7 @@ OPERATIONS
     /* HLR-005: cancel a non-last internal request after the hold time. */
     cancel_internal_by_time(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             button_floor_timer(ffloor) = BUTTON_HOLD_LIMIT &
             button_floor_press(ffloor) = button_press &
@@ -531,6 +530,7 @@ OPERATIONS
     /* HLR-005: reject cancellation of the last internal request. */
     reject_last_internal_by_time(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             button_floor_timer(ffloor) = BUTTON_HOLD_LIMIT &
             cabin_broken = FALSE &
@@ -548,6 +548,7 @@ OPERATIONS
     /* HLR-005: cancel an external up request after the hold time. */
     cancel_up_by_time(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : MIN_FLOOR..(MAX_FLOOR - 1) &
             button_dir_timer(ffloor, button_dir_up) = BUTTON_HOLD_LIMIT &
             button_dir_press(ffloor, button_dir_up) = button_press &
@@ -564,6 +565,7 @@ OPERATIONS
     /* HLR-005: cancel an external down request after the hold time. */
     cancel_down_by_time(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : (MIN_FLOOR + 1)..MAX_FLOOR &
             button_dir_timer(ffloor, button_dir_down) = BUTTON_HOLD_LIMIT &
             button_dir_press(ffloor, button_dir_down) = button_press &

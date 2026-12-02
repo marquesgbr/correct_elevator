@@ -49,6 +49,7 @@ INVARIANT
     button_door_led : BUTTON_DOOR_OPTIONS --> BUTTON_LED_STATES &
     button_door_press : BUTTON_DOOR_OPTIONS --> BUTTON_PRESS_STATES &
 
+    panel_curr_floor : INT &
     panel_curr_floor : FLOORS \/ {-1} &
     panel_curr_direction : PANEL_DIR_STATES &
     excess_weight_indicator : BOOL &
@@ -127,6 +128,7 @@ OPERATIONS
        request registration is handled by ElevatorRequests. */
     press_dir_button(ffloor, ddir) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             ddir : BUTTON_DIR_OPTIONS &
             (ffloor, ddir) : BUTTONS_IN_FLOORS &
@@ -138,6 +140,7 @@ OPERATIONS
 
     release_dir_button(ffloor, ddir) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             ddir : BUTTON_DIR_OPTIONS &
             (ffloor, ddir) : BUTTONS_IN_FLOORS &
@@ -149,6 +152,7 @@ OPERATIONS
 
     press_floor_button(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS
         THEN
             button_floor_press(ffloor) := button_press
@@ -156,6 +160,7 @@ OPERATIONS
 
     release_floor_button(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS
         THEN
             button_floor_press(ffloor) := button_released
@@ -187,6 +192,7 @@ OPERATIONS
        but the associated LED blinks and then goes off. */
     press_floor_button_and_blink_off(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS
         THEN
             button_floor_press(ffloor) := button_press ||
@@ -199,6 +205,7 @@ OPERATIONS
 
     press_dir_button_and_blink_off(ffloor, ddir) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             ddir : BUTTON_DIR_OPTIONS &
             (ffloor, ddir) : BUTTONS_IN_FLOORS &
@@ -225,6 +232,7 @@ OPERATIONS
          indications synchronized with active requests. */
     set_dir_led(ffloor, ddir, lstate) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             ddir : BUTTON_DIR_OPTIONS &
             (ffloor, ddir) : BUTTONS_IN_FLOORS &
@@ -239,6 +247,7 @@ OPERATIONS
 
     set_floor_led(ffloor, lstate) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             lstate : BUTTON_LED_STATES
         THEN
@@ -263,6 +272,7 @@ OPERATIONS
     clear_door_led_and_display(dbutton, ffloor, ddir) =
         PRE
             dbutton : BUTTON_DOOR_OPTIONS &
+            ffloor : INT &
             ffloor : FLOORS \/ {-1} &
             ddir : PANEL_DIR_STATES
         THEN
@@ -277,6 +287,7 @@ OPERATIONS
        ElevatorRequests uses this when a floor request is served. */
     clear_floor_request_leds(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS
         THEN
             button_floor_led(ffloor) := button_led_inactive ||
@@ -296,6 +307,7 @@ OPERATIONS
 
     blink_dir_led(ffloor, ddir) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             ddir : BUTTON_DIR_OPTIONS &
             (ffloor, ddir) : BUTTONS_IN_FLOORS &
@@ -309,6 +321,7 @@ OPERATIONS
 
     blink_floor_led(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS
         THEN
             button_floor_led(ffloor) := button_led_blinking ||
@@ -398,6 +411,7 @@ OPERATIONS
 
     blink_floor_led_twice_and_switch_off(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS
         THEN
             button_floor_led(ffloor) := button_led_blinking ||
@@ -409,6 +423,7 @@ OPERATIONS
 
     blink_floor_led_twice_and_keep_on(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS
         THEN
             button_floor_led(ffloor) := button_led_blinking ||
@@ -420,6 +435,7 @@ OPERATIONS
 
     complete_floor_led_blink(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             ffloor : pending_floor_blink_off
         THEN
@@ -430,6 +446,7 @@ OPERATIONS
 
     complete_floor_led_blink_and_keep_on(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             ffloor : pending_floor_blink_on
         THEN
@@ -440,6 +457,7 @@ OPERATIONS
 
     complete_floor_blink_on_and_show_broken(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : pending_floor_blink_on
         THEN
             button_floor_led(ffloor) := button_led_active ||
@@ -450,6 +468,7 @@ OPERATIONS
 
     blink_dir_led_twice_and_switch_off(ffloor, ddir) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             ddir : BUTTON_DIR_OPTIONS &
             (ffloor, ddir) : BUTTONS_IN_FLOORS &
@@ -463,6 +482,7 @@ OPERATIONS
 
     complete_dir_led_blink(ffloor, ddir) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             ddir : BUTTON_DIR_OPTIONS &
             (ffloor, ddir) : BUTTONS_IN_FLOORS &
@@ -522,6 +542,7 @@ OPERATIONS
          floor/direction and the overweight condition on the panel display. */
     set_panel_floor(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS \/ {-1}
         THEN
             panel_curr_floor := ffloor
@@ -536,6 +557,7 @@ OPERATIONS
 
     update_panel_display(ffloor, ddir) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS \/ {-1} &
             ddir : PANEL_DIR_STATES
         THEN
@@ -592,6 +614,7 @@ OPERATIONS
     /* Read-only queries used by request processing and control logic. */
     res <-- is_dir_button_pressed(ffloor, ddir) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             ddir : BUTTON_DIR_OPTIONS &
             (ffloor, ddir) : BUTTONS_IN_FLOORS &
@@ -603,6 +626,7 @@ OPERATIONS
 
     res <-- is_floor_button_pressed(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS
         THEN
             res := bool(button_floor_press(ffloor) = button_press)
@@ -617,6 +641,7 @@ OPERATIONS
 
     res <-- get_dir_led(ffloor, ddir) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS &
             ddir : BUTTON_DIR_OPTIONS &
             (ffloor, ddir) : BUTTONS_IN_FLOORS &
@@ -628,6 +653,7 @@ OPERATIONS
 
     res <-- get_floor_led(ffloor) =
         PRE
+            ffloor : INT &
             ffloor : FLOORS
         THEN
             res := button_floor_led(ffloor)
@@ -647,6 +673,11 @@ OPERATIONS
                 button_floor_led = FLOORS * {button_led_inactive} &
                 button_door_led = BUTTON_DOOR_OPTIONS * {button_led_inactive}
             )
+        END;
+
+    res <-- has_pending_floor_blink_on =
+        BEGIN
+            res := bool(pending_floor_blink_on /= {})
         END
 
 END

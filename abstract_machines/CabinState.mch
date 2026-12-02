@@ -15,7 +15,7 @@ VARIABLES
     curr_state
 
 INVARIANT
-    curr_floor : INTEGER & 
+    curr_floor : INT & 
     curr_floor <= MAX_FLOOR &
     curr_floor >= MIN_FLOOR &
     

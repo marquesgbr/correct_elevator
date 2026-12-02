@@ -69,7 +69,8 @@ PROMOTES
 	get_dir_led,
 	get_floor_led,
 	get_door_led,
-	are_all_leds_inactive
+	are_all_leds_inactive,
+	has_pending_floor_blink_on
 
 VARIABLES
 	/* Active requests are kept separately by origin and direction. */
@@ -104,6 +105,7 @@ OPERATIONS
 	   its corresponding panel LED. */
 	register_internal_request(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : MIN_FLOOR..MAX_FLOOR
 	THEN
 		internal_requests := internal_requests \/ {target_floor} ||
@@ -112,6 +114,7 @@ OPERATIONS
 
 	register_up_request(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : MIN_FLOOR..(MAX_FLOOR - 1)
 	THEN
 		up_requests := up_requests \/ {target_floor} ||
@@ -120,6 +123,7 @@ OPERATIONS
 
 	register_down_request(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : (MIN_FLOOR + 1)..MAX_FLOOR
 	THEN
 		down_requests := down_requests \/ {target_floor} ||
@@ -131,6 +135,7 @@ OPERATIONS
 	   together. */
 	serve_internal_request(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : internal_requests
 	THEN
 		internal_requests := internal_requests - {target_floor} ||
@@ -139,6 +144,7 @@ OPERATIONS
 
 	serve_up_request(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : up_requests
 	THEN
 		up_requests := up_requests - {target_floor} ||
@@ -147,6 +153,7 @@ OPERATIONS
 
 	serve_down_request(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : down_requests
 	THEN
 		down_requests := down_requests - {target_floor} ||
@@ -157,6 +164,7 @@ OPERATIONS
 	   used by RequestService when the cabin reaches its selected target. */
 	serve_floor_requests(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : FLOORS
 	THEN
 		internal_requests := internal_requests - {target_floor} ||
@@ -169,6 +177,7 @@ OPERATIONS
 	   active request must be removed. */
 	cancel_internal_request(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : internal_requests
 	THEN
 		internal_requests := internal_requests - {target_floor} ||
@@ -177,6 +186,7 @@ OPERATIONS
 
 	cancel_up_request(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : up_requests
 	THEN
 		up_requests := up_requests - {target_floor} ||
@@ -185,6 +195,7 @@ OPERATIONS
 
 	cancel_down_request(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : down_requests
 	THEN
 		down_requests := down_requests - {target_floor} ||
@@ -195,6 +206,7 @@ OPERATIONS
 	   is blinked and remains active as required by HLR-005. */
 	cancel_internal_by_hold(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : internal_requests &
 		card(internal_requests) > 1
 	THEN
@@ -204,6 +216,7 @@ OPERATIONS
 
 	blink_last_internal_request(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : internal_requests &
 		card(internal_requests) = 1
 	THEN
@@ -212,6 +225,7 @@ OPERATIONS
 
 	cancel_up_by_hold(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : up_requests
 	THEN
 		up_requests := up_requests - {target_floor} ||
@@ -220,6 +234,7 @@ OPERATIONS
 
 	cancel_down_by_hold(target_floor) =
 	PRE
+		target_floor : INT &
 		target_floor : down_requests
 	THEN
 		down_requests := down_requests - {target_floor} ||
@@ -266,6 +281,7 @@ OPERATIONS
 
 	res <-- has_requests_in_direction(curr_fl, ddir) =
 	PRE
+		curr_fl : INT &
 		curr_fl : FLOORS &
 		ddir : BUTTON_DIR_OPTIONS
 	THEN
@@ -298,6 +314,38 @@ OPERATIONS
 		up_requests := {} ||
 		down_requests := {} ||
 		enter_maintenance_display
+	END;
+
+	res <-- is_internal_requested(ffloor) =
+	PRE
+		ffloor : INT &
+		ffloor : FLOORS
+	THEN
+		res := bool(ffloor : internal_requests)
+	END;
+
+	res <-- is_up_requested(ffloor) =
+	PRE
+		ffloor : INT &
+		ffloor : MIN_FLOOR..(MAX_FLOOR - 1)
+	THEN
+		res := bool(ffloor : up_requests)
+	END;
+
+	res <-- is_down_requested(ffloor) =
+	PRE
+		ffloor : INT &
+		ffloor : (MIN_FLOOR + 1)..MAX_FLOOR
+	THEN
+		res := bool(ffloor : down_requests)
+	END;
+
+	res <-- has_request_at_floor(ffloor) =
+	PRE
+		ffloor : INT &
+		ffloor : FLOORS
+	THEN
+		res := bool(ffloor : (internal_requests \/ up_requests \/ down_requests))
 	END
 
 END
