@@ -494,26 +494,54 @@ OPERATIONS
 
     complete_pending_off =
         BEGIN
-            IF pending_floor_off(1) = TRUE & floor_off_first(1) = FALSE THEN
-                floor_led(1) := button_led_inactive
+            VAR v1, v2 IN
+                v1 := pending_floor_off(1);
+                v2 := floor_off_first(1);
+                IF v1 = TRUE & v2 = FALSE THEN
+                    floor_led(1) := button_led_inactive
+                END
             END;
-            IF pending_floor_off(2) = TRUE & floor_off_first(2) = FALSE THEN
-                floor_led(2) := button_led_inactive
+            VAR v1, v2 IN
+                v1 := pending_floor_off(2);
+                v2 := floor_off_first(2);
+                IF v1 = TRUE & v2 = FALSE THEN
+                    floor_led(2) := button_led_inactive
+                END
             END;
-            IF pending_floor_off(3) = TRUE & floor_off_first(3) = FALSE THEN
-                floor_led(3) := button_led_inactive
+            VAR v1, v2 IN
+                v1 := pending_floor_off(3);
+                v2 := floor_off_first(3);
+                IF v1 = TRUE & v2 = FALSE THEN
+                    floor_led(3) := button_led_inactive
+                END
             END;
-            IF pending_up_off(1) = TRUE & dir_up_off_first(1) = FALSE THEN
-                up_led(1) := button_led_inactive
+            VAR v1, v2 IN
+                v1 := pending_up_off(1);
+                v2 := dir_up_off_first(1);
+                IF v1 = TRUE & v2 = FALSE THEN
+                    up_led(1) := button_led_inactive
+                END
             END;
-            IF pending_up_off(2) = TRUE & dir_up_off_first(2) = FALSE THEN
-                up_led(2) := button_led_inactive
+            VAR v1, v2 IN
+                v1 := pending_up_off(2);
+                v2 := dir_up_off_first(2);
+                IF v1 = TRUE & v2 = FALSE THEN
+                    up_led(2) := button_led_inactive
+                END
             END;
-            IF pending_down_off(2) = TRUE & dir_down_off_first(2) = FALSE THEN
-                down_led(2) := button_led_inactive
+            VAR v1, v2 IN
+                v1 := pending_down_off(2);
+                v2 := dir_down_off_first(2);
+                IF v1 = TRUE & v2 = FALSE THEN
+                    down_led(2) := button_led_inactive
+                END
             END;
-            IF pending_down_off(3) = TRUE & dir_down_off_first(3) = FALSE THEN
-                down_led(3) := button_led_inactive
+            VAR v1, v2 IN
+                v1 := pending_down_off(3);
+                v2 := dir_down_off_first(3);
+                IF v1 = TRUE & v2 = FALSE THEN
+                    down_led(3) := button_led_inactive
+                END
             END;
             IF pending_door_open_off = TRUE & door_open_off_first = FALSE THEN
                 door_open_led := button_led_inactive
@@ -521,13 +549,34 @@ OPERATIONS
             IF pending_door_close_off = TRUE & door_close_off_first = FALSE THEN
                 door_close_led := button_led_inactive
             END;
-            pending_floor_off(1) := floor_off_first(1);
-            pending_floor_off(2) := floor_off_first(2);
-            pending_floor_off(3) := floor_off_first(3);
-            pending_up_off(1) := dir_up_off_first(1);
-            pending_up_off(2) := dir_up_off_first(2);
-            pending_down_off(2) := dir_down_off_first(2);
-            pending_down_off(3) := dir_down_off_first(3);
+            VAR v1 IN
+                v1 := floor_off_first(1);
+                pending_floor_off(1) := v1
+            END;
+            VAR v1 IN
+                v1 := floor_off_first(2);
+                pending_floor_off(2) := v1
+            END;
+            VAR v1 IN
+                v1 := floor_off_first(3);
+                pending_floor_off(3) := v1
+            END;
+            VAR v1 IN
+                v1 := dir_up_off_first(1);
+                pending_up_off(1) := v1
+            END;
+            VAR v1 IN
+                v1 := dir_up_off_first(2);
+                pending_up_off(2) := v1
+            END;
+            VAR v1 IN
+                v1 := dir_down_off_first(2);
+                pending_down_off(2) := v1
+            END;
+            VAR v1 IN
+                v1 := dir_down_off_first(3);
+                pending_down_off(3) := v1
+            END;
             pending_door_open_off := door_open_off_first;
             pending_door_close_off := door_close_off_first;
             floor_off_first(1) := FALSE;
@@ -543,18 +592,30 @@ OPERATIONS
 
     step_floor_blink_on =
         BEGIN
-            IF pending_floor_on(1) = TRUE & floor_on_first(1) = FALSE THEN
-                floor_led(1) := button_led_active
+            VAR v1, v2 IN
+                v1 := pending_floor_on(1);
+                v2 := floor_on_first(1);
+                IF v1 = TRUE & v2 = FALSE THEN
+                    floor_led(1) := button_led_active
+                END;
+                pending_floor_on(1) := v2
             END;
-            IF pending_floor_on(2) = TRUE & floor_on_first(2) = FALSE THEN
-                floor_led(2) := button_led_active
+            VAR v1, v2 IN
+                v1 := pending_floor_on(2);
+                v2 := floor_on_first(2);
+                IF v1 = TRUE & v2 = FALSE THEN
+                    floor_led(2) := button_led_active
+                END;
+                pending_floor_on(2) := v2
             END;
-            IF pending_floor_on(3) = TRUE & floor_on_first(3) = FALSE THEN
-                floor_led(3) := button_led_active
+            VAR v1, v2 IN
+                v1 := pending_floor_on(3);
+                v2 := floor_on_first(3);
+                IF v1 = TRUE & v2 = FALSE THEN
+                    floor_led(3) := button_led_active
+                END;
+                pending_floor_on(3) := v2
             END;
-            pending_floor_on(1) := floor_on_first(1);
-            pending_floor_on(2) := floor_on_first(2);
-            pending_floor_on(3) := floor_on_first(3);
             floor_on_first(1) := FALSE;
             floor_on_first(2) := FALSE;
             floor_on_first(3) := FALSE
@@ -562,18 +623,30 @@ OPERATIONS
 
     step_floor_blink_on_and_show_broken =
         BEGIN
-            IF pending_floor_on(1) = TRUE & floor_on_first(1) = FALSE THEN
-                floor_led(1) := button_led_active
+            VAR v1, v2 IN
+                v1 := pending_floor_on(1);
+                v2 := floor_on_first(1);
+                IF v1 = TRUE & v2 = FALSE THEN
+                    floor_led(1) := button_led_active
+                END;
+                pending_floor_on(1) := v2
             END;
-            IF pending_floor_on(2) = TRUE & floor_on_first(2) = FALSE THEN
-                floor_led(2) := button_led_active
+            VAR v1, v2 IN
+                v1 := pending_floor_on(2);
+                v2 := floor_on_first(2);
+                IF v1 = TRUE & v2 = FALSE THEN
+                    floor_led(2) := button_led_active
+                END;
+                pending_floor_on(2) := v2
             END;
-            IF pending_floor_on(3) = TRUE & floor_on_first(3) = FALSE THEN
-                floor_led(3) := button_led_active
+            VAR v1, v2 IN
+                v1 := pending_floor_on(3);
+                v2 := floor_on_first(3);
+                IF v1 = TRUE & v2 = FALSE THEN
+                    floor_led(3) := button_led_active
+                END;
+                pending_floor_on(3) := v2
             END;
-            pending_floor_on(1) := floor_on_first(1);
-            pending_floor_on(2) := floor_on_first(2);
-            pending_floor_on(3) := floor_on_first(3);
             floor_on_first(1) := FALSE;
             floor_on_first(2) := FALSE;
             floor_on_first(3) := FALSE;
@@ -637,18 +710,20 @@ OPERATIONS
         END;
 
     res <-- is_dir_button_pressed(ffloor, ddir) =
-    BEGIN
-            IF ddir = button_dir_up THEN
-                res := bool(up_press(ffloor) = button_press)
-            ELSE
-                res := bool(down_press(ffloor) = button_press)
-            END
+    VAR bb IN
+        IF ddir = button_dir_up THEN
+            bb := up_press(ffloor)
+        ELSE
+            bb := down_press(ffloor)
         END;
+        res := bool(bb = button_press)
+    END;
 
     res <-- is_floor_button_pressed(ffloor) =
-    BEGIN
-            res := bool(floor_press(ffloor) = button_press)
-        END;
+    VAR bb IN
+        bb := floor_press(ffloor);
+        res := bool(bb = button_press)
+    END;
 
     res <-- is_door_button_pressed(dbutton) =
     BEGIN
@@ -683,15 +758,22 @@ OPERATIONS
         END;
 
     res <-- are_all_leds_inactive =
-        BEGIN
+        VAR b1, b2, b3, b4, b5, b6, b7 IN
+            b1 := floor_led(1);
+            b2 := floor_led(2);
+            b3 := floor_led(3);
+            b4 := up_led(1);
+            b5 := up_led(2);
+            b6 := down_led(2);
+            b7 := down_led(3);
             res := bool(
-                floor_led(1) = button_led_inactive &
-                floor_led(2) = button_led_inactive &
-                floor_led(3) = button_led_inactive &
-                up_led(1) = button_led_inactive &
-                up_led(2) = button_led_inactive &
-                down_led(2) = button_led_inactive &
-                down_led(3) = button_led_inactive &
+                b1 = button_led_inactive &
+                b2 = button_led_inactive &
+                b3 = button_led_inactive &
+                b4 = button_led_inactive &
+                b5 = button_led_inactive &
+                b6 = button_led_inactive &
+                b7 = button_led_inactive &
                 door_open_led = button_led_inactive &
                 door_close_led = button_led_inactive)
         END
