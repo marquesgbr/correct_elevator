@@ -131,6 +131,8 @@ OPERATIONS
 	   together. */
 	serve_internal_request(target_floor) =
 	PRE
+		target_floor : INT &
+		target_floor : FLOORS &
 		target_floor : internal_requests
 	THEN
 		internal_requests := internal_requests - {target_floor} ||
@@ -139,6 +141,8 @@ OPERATIONS
 
 	serve_up_request(target_floor) =
 	PRE
+		target_floor : INT &
+		target_floor : FLOORS &
 		target_floor : up_requests
 	THEN
 		up_requests := up_requests - {target_floor} ||
@@ -147,6 +151,8 @@ OPERATIONS
 
 	serve_down_request(target_floor) =
 	PRE
+		target_floor : INT &
+		target_floor : FLOORS &
 		target_floor : down_requests
 	THEN
 		down_requests := down_requests - {target_floor} ||
@@ -169,6 +175,8 @@ OPERATIONS
 	   active request must be removed. */
 	cancel_internal_request(target_floor) =
 	PRE
+		target_floor : INT &
+		target_floor : FLOORS &
 		target_floor : internal_requests
 	THEN
 		internal_requests := internal_requests - {target_floor} ||
@@ -177,6 +185,8 @@ OPERATIONS
 
 	cancel_up_request(target_floor) =
 	PRE
+		target_floor : INT &
+		target_floor : FLOORS &
 		target_floor : up_requests
 	THEN
 		up_requests := up_requests - {target_floor} ||
@@ -185,6 +195,8 @@ OPERATIONS
 
 	cancel_down_request(target_floor) =
 	PRE
+		target_floor : INT &
+		target_floor : FLOORS &
 		target_floor : down_requests
 	THEN
 		down_requests := down_requests - {target_floor} ||
@@ -195,6 +207,8 @@ OPERATIONS
 	   is blinked and remains active as required by HLR-005. */
 	cancel_internal_by_hold(target_floor) =
 	PRE
+		target_floor : INT &
+		target_floor : FLOORS &
 		target_floor : internal_requests &
 		card(internal_requests) > 1
 	THEN
@@ -204,6 +218,8 @@ OPERATIONS
 
 	blink_last_internal_request(target_floor) =
 	PRE
+		target_floor : INT &
+		target_floor : FLOORS &
 		target_floor : internal_requests &
 		card(internal_requests) = 1
 	THEN
@@ -212,6 +228,8 @@ OPERATIONS
 
 	cancel_up_by_hold(target_floor) =
 	PRE
+		target_floor : INT &
+		target_floor : FLOORS &
 		target_floor : up_requests
 	THEN
 		up_requests := up_requests - {target_floor} ||
@@ -220,6 +238,8 @@ OPERATIONS
 
 	cancel_down_by_hold(target_floor) =
 	PRE
+		target_floor : INT &
+		target_floor : FLOORS &
 		target_floor : down_requests
 	THEN
 		down_requests := down_requests - {target_floor} ||

@@ -1,0 +1,376 @@
+/* ElevatorRequests_i
+ * B0 implementation of ElevatorRequests.
+ *
+ * Request sets become Boolean arrays. Panel operations are provided by the
+ * imported ElevatorPanels machine.
+ */
+IMPLEMENTATION
+    ElevatorRequests_i
+
+REFINES
+    ElevatorRequests
+
+SEES
+    ElevatorContext
+
+IMPORTS
+    ElevatorPanels
+
+PROMOTES
+    press_dir_button,
+    release_dir_button,
+    press_floor_button,
+    release_floor_button,
+    press_door_button,
+    release_door_button,
+    clear_door_led_and_display,
+    press_floor_button_and_blink_off,
+    press_dir_button_and_blink_off,
+    press_door_button_and_blink_off,
+    complete_pending_off,
+    exit_maintenance_display,
+    set_floor_led,
+    set_dir_led,
+    set_door_led,
+    change_excess_weight,
+    change_maintenance_indicator,
+    blink_floor_led,
+    blink_dir_led,
+    blink_door_led,
+    blink_floor_led_twice_and_switch_off,
+    blink_dir_led_twice_and_switch_off,
+    blink_floor_led_twice_and_keep_on,
+    complete_floor_led_blink,
+    complete_floor_led_blink_and_keep_on,
+    complete_floor_blink_on_and_show_broken,
+    step_floor_blink_on,
+    step_floor_blink_on_and_show_broken,
+    complete_dir_led_blink,
+    all_leds_off,
+    clear_all_buttons,
+    release_floor_and_dir_buttons,
+    set_panel_floor,
+    set_panel_direction,
+    update_panel_display,
+    show_panel_broken,
+    clear_panel_broken,
+    get_panel_floor,
+    get_panel_direction,
+    is_panel_broken,
+    is_dir_button_pressed,
+    is_floor_button_pressed,
+    is_door_button_pressed,
+    get_dir_led,
+    get_floor_led,
+    get_door_led,
+    are_all_leds_inactive
+
+CONCRETE_VARIABLES
+    internal_req,
+    up_req,
+    down_req
+
+INVARIANT
+    internal_req : 1..3 --> BOOL &
+    up_req : 1..2 --> BOOL &
+    down_req : 2..3 --> BOOL &
+
+    !(ff).(ff : FLOORS =>
+        ((ff : internal_requests) <=> (internal_req(ff) = TRUE))) &
+    !(ff).(ff : 1..2 =>
+        ((ff : up_requests) <=> (up_req(ff) = TRUE))) &
+    !(ff).(ff : 2..3 =>
+        ((ff : down_requests) <=> (down_req(ff) = TRUE)))
+
+INITIALISATION
+    internal_req(1) := FALSE;
+    internal_req(2) := FALSE;
+    internal_req(3) := FALSE;
+    up_req(1) := FALSE;
+    up_req(2) := FALSE;
+    down_req(2) := FALSE;
+    down_req(3) := FALSE
+
+OPERATIONS
+
+    register_internal_request(target_floor) =
+        BEGIN
+            internal_req(target_floor) := TRUE;
+            set_floor_led(target_floor, button_led_active)
+        END;
+
+    register_up_request(target_floor) =
+        BEGIN
+            up_req(target_floor) := TRUE;
+            set_dir_led(target_floor, button_dir_up, button_led_active)
+        END;
+
+    register_down_request(target_floor) =
+        BEGIN
+            down_req(target_floor) := TRUE;
+            set_dir_led(target_floor, button_dir_down, button_led_active)
+        END;
+
+    serve_internal_request(target_floor) =
+        BEGIN
+            internal_req(target_floor) := FALSE;
+            set_floor_led(target_floor, button_led_inactive)
+        END;
+
+    serve_up_request(target_floor) =
+        BEGIN
+            up_req(target_floor) := FALSE;
+            set_dir_led(target_floor, button_dir_up, button_led_inactive)
+        END;
+
+    serve_down_request(target_floor) =
+        BEGIN
+            down_req(target_floor) := FALSE;
+            set_dir_led(target_floor, button_dir_down, button_led_inactive)
+        END;
+
+    serve_floor_requests(target_floor) =
+        BEGIN
+            internal_req(target_floor) := FALSE;
+            IF target_floor <= 2 THEN
+                up_req(target_floor) := FALSE
+            END;
+            IF target_floor >= 2 THEN
+                down_req(target_floor) := FALSE
+            END;
+            clear_floor_request_leds(target_floor)
+        END;
+
+    cancel_internal_request(target_floor) =
+        BEGIN
+            internal_req(target_floor) := FALSE;
+            set_floor_led(target_floor, button_led_inactive)
+        END;
+
+    cancel_up_request(target_floor) =
+        BEGIN
+            up_req(target_floor) := FALSE;
+            set_dir_led(target_floor, button_dir_up, button_led_inactive)
+        END;
+
+    cancel_down_request(target_floor) =
+        BEGIN
+            down_req(target_floor) := FALSE;
+            set_dir_led(target_floor, button_dir_down, button_led_inactive)
+        END;
+
+    cancel_internal_by_hold(target_floor) =
+        BEGIN
+            internal_req(target_floor) := FALSE;
+            set_floor_led(target_floor, button_led_inactive)
+        END;
+
+    blink_last_internal_request(target_floor) =
+        BEGIN
+            blink_floor_led_twice_and_keep_on(target_floor)
+        END;
+
+    cancel_up_by_hold(target_floor) =
+        BEGIN
+            up_req(target_floor) := FALSE;
+            set_dir_led(target_floor, button_dir_up, button_led_inactive)
+        END;
+
+    cancel_down_by_hold(target_floor) =
+        BEGIN
+            down_req(target_floor) := FALSE;
+            set_dir_led(target_floor, button_dir_down, button_led_inactive)
+        END;
+
+    res <-- has_active_requests =
+        VAR ii, bb IN
+            res := FALSE;
+            bb := FALSE;
+            ii := 1;
+            WHILE ii <= 3 DO
+                bb := internal_req(ii);
+                IF bb = TRUE THEN
+                    res := TRUE
+                END;
+                IF ii <= 2 THEN
+                    bb := up_req(ii);
+                    IF bb = TRUE THEN
+                        res := TRUE
+                    END
+                END;
+                IF ii >= 2 THEN
+                    bb := down_req(ii);
+                    IF bb = TRUE THEN
+                        res := TRUE
+                    END
+                END;
+                ii := ii + 1
+            INVARIANT
+                ii : 1..4
+            VARIANT
+                4 - ii
+            END
+        END;
+
+    res <-- has_internal_requests =
+        VAR ii, bb IN
+            res := FALSE;
+            bb := FALSE;
+            ii := 1;
+            WHILE ii <= 3 DO
+                bb := internal_req(ii);
+                IF bb = TRUE THEN
+                    res := TRUE
+                END;
+                ii := ii + 1
+            INVARIANT
+                ii : 1..4
+            VARIANT
+                4 - ii
+            END
+        END;
+
+    res <-- has_up_requests =
+        VAR ii, bb IN
+            res := FALSE;
+            bb := FALSE;
+            ii := 1;
+            WHILE ii <= 2 DO
+                bb := up_req(ii);
+                IF bb = TRUE THEN
+                    res := TRUE
+                END;
+                ii := ii + 1
+            INVARIANT
+                ii : 1..3
+            VARIANT
+                3 - ii
+            END
+        END;
+
+    res <-- has_down_requests =
+        VAR ii, bb IN
+            res := FALSE;
+            bb := FALSE;
+            ii := 2;
+            WHILE ii <= 3 DO
+                bb := down_req(ii);
+                IF bb = TRUE THEN
+                    res := TRUE
+                END;
+                ii := ii + 1
+            INVARIANT
+                ii : 2..4
+            VARIANT
+                4 - ii
+            END
+        END;
+
+    res <-- has_requests_in_direction(curr_fl, ddir) =
+        VAR ii, bb, b1, b2 IN
+            res := FALSE;
+            bb := FALSE;
+            b1 := FALSE;
+            b2 := FALSE;
+            ii := 1;
+            WHILE ii <= 3 DO
+                IF ddir = button_dir_up THEN
+                    IF ii > curr_fl THEN
+                        b1 := internal_req(ii);
+                        IF b1 = TRUE THEN
+                            res := TRUE
+                        END;
+                        IF ii <= 2 THEN
+                            b2 := up_req(ii);
+                            IF b2 = TRUE THEN
+                                res := TRUE
+                            END
+                        END
+                    END
+                ELSE
+                    IF ii < curr_fl THEN
+                        b1 := internal_req(ii);
+                        IF b1 = TRUE THEN
+                            res := TRUE
+                        END;
+                        IF ii >= 2 THEN
+                            b2 := down_req(ii);
+                            IF b2 = TRUE THEN
+                                res := TRUE
+                            END
+                        END
+                    END
+                END;
+                ii := ii + 1
+            INVARIANT
+                ii : 1..4
+            VARIANT
+                4 - ii
+            END
+        END;
+
+    cancel_all_requests =
+        VAR ii IN
+            ii := 1;
+            WHILE ii <= 3 DO
+                internal_req(ii) := FALSE;
+                ii := ii + 1
+            INVARIANT
+                ii : 1..4
+            VARIANT
+                4 - ii
+            END;
+            ii := 1;
+            WHILE ii <= 2 DO
+                up_req(ii) := FALSE;
+                ii := ii + 1
+            INVARIANT
+                ii : 1..3
+            VARIANT
+                3 - ii
+            END;
+            ii := 2;
+            WHILE ii <= 3 DO
+                down_req(ii) := FALSE;
+                ii := ii + 1
+            INVARIANT
+                ii : 2..4
+            VARIANT
+                4 - ii
+            END;
+            all_leds_off
+        END;
+
+    cancel_all_requests_for_maintenance =
+        VAR ii IN
+            ii := 1;
+            WHILE ii <= 3 DO
+                internal_req(ii) := FALSE;
+                ii := ii + 1
+            INVARIANT
+                ii : 1..4
+            VARIANT
+                4 - ii
+            END;
+            ii := 1;
+            WHILE ii <= 2 DO
+                up_req(ii) := FALSE;
+                ii := ii + 1
+            INVARIANT
+                ii : 1..3
+            VARIANT
+                3 - ii
+            END;
+            ii := 2;
+            WHILE ii <= 3 DO
+                down_req(ii) := FALSE;
+                ii := ii + 1
+            INVARIANT
+                ii : 2..4
+            VARIANT
+                4 - ii
+            END;
+            enter_maintenance_display
+        END
+
+END
