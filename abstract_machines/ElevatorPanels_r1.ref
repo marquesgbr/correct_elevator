@@ -41,14 +41,14 @@ ABSTRACT_VARIABLES
     door_blink_off_first
 
 INVARIANT
-    floor_led : 1..3 --> BUTTON_LED_STATES &
-    floor_press : 1..3 --> BUTTON_PRESS_STATES &
+    floor_led : 0..3 --> BUTTON_LED_STATES &
+    floor_press : 0..3 --> BUTTON_PRESS_STATES &
 
-    up_led : 1..2 --> BUTTON_LED_STATES &
-    up_press : 1..2 --> BUTTON_PRESS_STATES &
+    up_led : 0..2 --> BUTTON_LED_STATES &
+    up_press : 0..2 --> BUTTON_PRESS_STATES &
 
-    down_led : 2..3 --> BUTTON_LED_STATES &
-    down_press : 2..3 --> BUTTON_PRESS_STATES &
+    down_led : 0..3 --> BUTTON_LED_STATES &
+    down_press : 0..3 --> BUTTON_PRESS_STATES &
 
     /* Gluing invariants for the disappearing abstract button state. */
     !(ff).(ff : FLOORS =>
@@ -67,14 +67,14 @@ INVARIANT
         button_dir_press(ff, button_dir_down) = down_press(ff))
 
 INITIALISATION
-    floor_led := (1..3) * {button_led_inactive} ||
-    floor_press := (1..3) * {button_released} ||
+    floor_led := (0..3) * {button_led_inactive} ||
+    floor_press := (0..3) * {button_released} ||
 
-    up_led := (1..2) * {button_led_inactive} ||
-    up_press := (1..2) * {button_released} ||
+    up_led := (0..2) * {button_led_inactive} ||
+    up_press := (0..2) * {button_released} ||
 
-    down_led := (2..3) * {button_led_inactive} ||
-    down_press := (2..3) * {button_released} ||
+    down_led := (0..3) * {button_led_inactive} ||
+    down_press := (0..3) * {button_released} ||
 
     button_door_led := BUTTON_DOOR_OPTIONS * {button_led_inactive} ||
     button_door_press := BUTTON_DOOR_OPTIONS * {button_released} ||
@@ -331,9 +331,9 @@ OPERATIONS
 
     all_leds_off =
         BEGIN
-            floor_led := (1..3) * {button_led_inactive} ||
-            up_led := (1..2) * {button_led_inactive} ||
-            down_led := (2..3) * {button_led_inactive} ||
+            floor_led := (0..3) * {button_led_inactive} ||
+            up_led := (0..2) * {button_led_inactive} ||
+            down_led := (0..3) * {button_led_inactive} ||
             button_door_led := BUTTON_DOOR_OPTIONS * {button_led_inactive} ||
             pending_floor_blink_off := {} ||
             pending_floor_blink_on := {} ||
@@ -347,12 +347,12 @@ OPERATIONS
 
     enter_maintenance_display =
         BEGIN
-            floor_led := (1..3) * {button_led_inactive} ||
-            up_led := (1..2) * {button_led_inactive} ||
-            down_led := (2..3) * {button_led_inactive} ||
-            floor_press := (1..3) * {button_released} ||
-            up_press := (1..2) * {button_released} ||
-            down_press := (2..3) * {button_released} ||
+            floor_led := (0..3) * {button_led_inactive} ||
+            up_led := (0..2) * {button_led_inactive} ||
+            down_led := (0..3) * {button_led_inactive} ||
+            floor_press := (0..3) * {button_released} ||
+            up_press := (0..2) * {button_released} ||
+            down_press := (0..3) * {button_released} ||
             button_door_led := BUTTON_DOOR_OPTIONS * {button_led_inactive} ||
             button_door_press := BUTTON_DOOR_OPTIONS * {button_released} ||
             pending_floor_blink_off := {} ||
@@ -368,12 +368,12 @@ OPERATIONS
 
     exit_maintenance_display =
         BEGIN
-            floor_led := (1..3) * {button_led_inactive} ||
-            up_led := (1..2) * {button_led_inactive} ||
-            down_led := (2..3) * {button_led_inactive} ||
-            floor_press := (1..3) * {button_released} ||
-            up_press := (1..2) * {button_released} ||
-            down_press := (2..3) * {button_released} ||
+            floor_led := (0..3) * {button_led_inactive} ||
+            up_led := (0..2) * {button_led_inactive} ||
+            down_led := (0..3) * {button_led_inactive} ||
+            floor_press := (0..3) * {button_released} ||
+            up_press := (0..2) * {button_released} ||
+            down_press := (0..3) * {button_released} ||
             button_door_led := BUTTON_DOOR_OPTIONS * {button_led_inactive} ||
             button_door_press := BUTTON_DOOR_OPTIONS * {button_released} ||
             pending_floor_blink_off := {} ||
@@ -389,17 +389,17 @@ OPERATIONS
 
     clear_all_buttons =
         BEGIN
-            up_press := (1..2) * {button_released} ||
-            down_press := (2..3) * {button_released} ||
-            floor_press := (1..3) * {button_released} ||
+            up_press := (0..2) * {button_released} ||
+            down_press := (0..3) * {button_released} ||
+            floor_press := (0..3) * {button_released} ||
             button_door_press := BUTTON_DOOR_OPTIONS * {button_released}
         END;
 
     release_floor_and_dir_buttons =
         BEGIN
-            up_press := (1..2) * {button_released} ||
-            down_press := (2..3) * {button_released} ||
-            floor_press := (1..3) * {button_released}
+            up_press := (0..2) * {button_released} ||
+            down_press := (0..3) * {button_released} ||
+            floor_press := (0..3) * {button_released}
         END;
 
     blink_floor_led_twice_and_switch_off(ffloor) =

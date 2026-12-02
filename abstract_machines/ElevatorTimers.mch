@@ -104,10 +104,15 @@ OPERATIONS
         cabin_broken := FALSE
     END;
     
-    tick(active_dir, active_floor, door_is_open) =
+    tick(bu1, bu2, bd2, bd3, bf1, bf2, bf3, door_is_open) =
         PRE
-            active_dir : (1..3) * BUTTON_DIR_OPTIONS --> BOOL &
-            active_floor : 1..3 --> BOOL &
+            bu1 : BOOL &
+            bu2 : BOOL &
+            bd2 : BOOL &
+            bd3 : BOOL &
+            bf1 : BOOL &
+            bf2 : BOOL &
+            bf3 : BOOL &
             door_is_open : BOOL &
             cabin_broken = FALSE &
             maintenance_mode = FALSE
@@ -116,13 +121,18 @@ OPERATIONS
                 button_dir_timer <+
                 %bb.(bb : {xx | xx : (1..3) * BUTTON_DIR_OPTIONS &
                                 xx : BUTTONS_IN_FLOORS &
-                                active_dir(xx) = TRUE &
+                                ((xx = (1 |-> button_dir_up) & bu1 = TRUE) or
+                                 (xx = (2 |-> button_dir_up) & bu2 = TRUE) or
+                                 (xx = (2 |-> button_dir_down) & bd2 = TRUE) or
+                                 (xx = (3 |-> button_dir_down) & bd3 = TRUE)) &
                                 button_dir_timer(xx) < BUTTON_HOLD_LIMIT} |
                         button_dir_timer(bb) + 1) ||
             button_floor_timer :=
                 button_floor_timer <+
                 %ff.(ff : {xx | xx : 1..3 &
-                                active_floor(xx) = TRUE &
+                                ((xx = 1 & bf1 = TRUE) or
+                                 (xx = 2 & bf2 = TRUE) or
+                                 (xx = 3 & bf3 = TRUE)) &
                                 button_floor_timer(xx) < BUTTON_HOLD_LIMIT} |
                         button_floor_timer(ff) + 1) ||
             IF door_is_open = TRUE & door_open_timer < DOOR_OPEN_LIMIT THEN

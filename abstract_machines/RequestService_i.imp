@@ -379,9 +379,35 @@ OPERATIONS
             res := stop_requested
         END;
 
-    advance_control_time(active_dir, active_floor, door_is_open) =
-        VAR ha, dr, dt, nt IN
-            tick(active_dir, active_floor, door_is_open);
+    advance_control_time =
+        VAR pp, rr, b1, b2, b3, b4, b5, b6, b7, b8, ha, dr, dt, nt IN
+            pp := FALSE; rr := FALSE;
+            b1 := FALSE; b2 := FALSE; b3 := FALSE; b4 := FALSE;
+            b5 := FALSE; b6 := FALSE; b7 := FALSE; b8 := FALSE;
+            ha := FALSE; dr := FALSE; dt := 0; nt := 0;
+            pp <-- is_dir_button_pressed(1, button_dir_up);
+            rr <-- is_up_request_active(1);
+            b1 := bool(pp = TRUE & rr = TRUE);
+            pp <-- is_dir_button_pressed(2, button_dir_up);
+            rr <-- is_up_request_active(2);
+            b2 := bool(pp = TRUE & rr = TRUE);
+            pp <-- is_dir_button_pressed(2, button_dir_down);
+            rr <-- is_down_request_active(2);
+            b3 := bool(pp = TRUE & rr = TRUE);
+            pp <-- is_dir_button_pressed(3, button_dir_down);
+            rr <-- is_down_request_active(3);
+            b4 := bool(pp = TRUE & rr = TRUE);
+            pp <-- is_floor_button_pressed(1);
+            rr <-- is_internal_request_active(1);
+            b5 := bool(pp = TRUE & rr = TRUE);
+            pp <-- is_floor_button_pressed(2);
+            rr <-- is_internal_request_active(2);
+            b6 := bool(pp = TRUE & rr = TRUE);
+            pp <-- is_floor_button_pressed(3);
+            rr <-- is_internal_request_active(3);
+            b7 := bool(pp = TRUE & rr = TRUE);
+            b8 <-- is_door_open;
+            tick(b1, b2, b3, b4, b5, b6, b7, b8);
             ha <-- has_pending_floor_blink_on;
             dr <-- is_door_open;
             dt <-- get_door_open_timer;

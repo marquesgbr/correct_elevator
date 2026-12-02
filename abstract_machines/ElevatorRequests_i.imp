@@ -72,9 +72,9 @@ CONCRETE_VARIABLES
     down_req
 
 INVARIANT
-    internal_req : 1..3 --> BOOL &
-    up_req : 1..2 --> BOOL &
-    down_req : 2..3 --> BOOL &
+    internal_req : 0..3 --> BOOL &
+    up_req : 0..2 --> BOOL &
+    down_req : 0..3 --> BOOL &
 
     !(ff).(ff : FLOORS =>
         ((ff : internal_requests) <=> (internal_req(ff) = TRUE))) &
@@ -84,11 +84,15 @@ INVARIANT
         ((ff : down_requests) <=> (down_req(ff) = TRUE)))
 
 INITIALISATION
+    internal_req(0) := FALSE;
     internal_req(1) := FALSE;
     internal_req(2) := FALSE;
     internal_req(3) := FALSE;
+    up_req(0) := FALSE;
     up_req(1) := FALSE;
     up_req(2) := FALSE;
+    down_req(0) := FALSE;
+    down_req(1) := FALSE;
     down_req(2) := FALSE;
     down_req(3) := FALSE
 

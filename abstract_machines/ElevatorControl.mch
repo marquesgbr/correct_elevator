@@ -15,16 +15,6 @@ SEES
 INCLUDES
     RequestService
 
-CONSTANTS
-    panel_direction_of
-
-PROPERTIES
-    panel_direction_of : CABIN_STATES --> PANEL_DIR_STATES &
-    panel_direction_of =
-        {rest |-> panel_dir_inactive} \/
-        {moving_up |-> panel_dir_up} \/
-        {moving_down |-> panel_dir_down}
-
 VARIABLES
     door_state_changed,
     floor_button_unprocessed,
@@ -42,7 +32,10 @@ INVARIANT
     /* HLR-001 / HLR-003 / HLR-007: displayed floor and direction. */
     panel_curr_floor = curr_floor &
     (
-        (cabin_broken = FALSE => panel_curr_direction = panel_direction_of(curr_state)) &
+        (cabin_broken = FALSE =>
+            ((curr_state = rest => panel_curr_direction = panel_dir_inactive) &
+             (curr_state = moving_up => panel_curr_direction = panel_dir_up) &
+             (curr_state = moving_down => panel_curr_direction = panel_dir_down))) &
         (cabin_broken = TRUE  => panel_curr_direction = panel_dir_broken_elevator)
     ) &
     (cabin_broken = TRUE => door_open_timer >= DOOR_OPEN_LIMIT) &
@@ -121,8 +114,9 @@ ASSERTIONS
     floor_blink_on_first <: internal_requests &
     pending_floor_blink_on - {curr_active_request} <:
         internal_requests - {curr_active_request} &
-    !(cs).(cs : CABIN_STATES =>
-        panel_direction_of(cs) /= panel_dir_broken_elevator) &
+    panel_dir_inactive /= panel_dir_broken_elevator &
+    panel_dir_up /= panel_dir_broken_elevator &
+    panel_dir_down /= panel_dir_broken_elevator &
     !(ffloor).(ffloor : FLOORS =>
         (ffloor |-> button_dir_up) /= (ffloor |-> button_dir_down)) &
     button_door_close /= button_door_open &
@@ -145,7 +139,13 @@ OPERATIONS
         PRE
             cabin_broken = FALSE
         THEN
-            update_panel_display(curr_floor, panel_direction_of(curr_state))
+            IF curr_state = rest THEN
+                update_panel_display(curr_floor, panel_dir_inactive)
+            ELSIF curr_state = moving_up THEN
+                update_panel_display(curr_floor, panel_dir_up)
+            ELSE
+                update_panel_display(curr_floor, panel_dir_down)
+            END
         END;
 
     /* HLR-007: show the broken symbol and latch the broken state together. */
@@ -180,17 +180,7 @@ OPERATIONS
             dir_button_unprocessed = {}
             
         THEN
-            advance_control_time(
-                %xx.(xx : (1..3) * BUTTON_DIR_OPTIONS |
-                        bool(xx : {bb | bb : BUTTONS_IN_FLOORS &
-                                          button_dir_press(bb) = button_press &
-                                          ((bb : (up_requests * {button_dir_up})) or
-                                           (bb : (down_requests * {button_dir_down})))} )),
-                %ff.(ff : 1..3 |
-                        bool(button_floor_press(ff) = button_press &
-                             ff : internal_requests)),
-                bool(door_state = door_open)
-            ) ||
+            advance_control_time ||
             door_state_changed := FALSE ||
             IF BUTTON_HOLD_LIMIT : ran(button_floor_timer) THEN
                 floor_button_unprocessed :=

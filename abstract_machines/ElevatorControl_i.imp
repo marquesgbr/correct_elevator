@@ -14,12 +14,6 @@ SEES
 IMPORTS
     RequestService
 
-VALUES
-    panel_direction_of =
-        {rest |-> panel_dir_inactive,
-         moving_up |-> panel_dir_up,
-         moving_down |-> panel_dir_down}
-
 CONCRETE_VARIABLES
     door_changed,
     floor_unproc,
@@ -28,9 +22,9 @@ CONCRETE_VARIABLES
 
 INVARIANT
     door_changed : BOOL &
-    floor_unproc : 1..3 --> BOOL &
-    up_unproc : 1..2 --> BOOL &
-    down_unproc : 2..3 --> BOOL &
+    floor_unproc : 0..3 --> BOOL &
+    up_unproc : 0..2 --> BOOL &
+    down_unproc : 0..3 --> BOOL &
 
     door_changed = door_state_changed &
     floor_button_unprocessed =
@@ -44,11 +38,15 @@ INVARIANT
 
 INITIALISATION
     door_changed := FALSE;
+    floor_unproc(0) := FALSE;
     floor_unproc(1) := FALSE;
     floor_unproc(2) := FALSE;
     floor_unproc(3) := FALSE;
+    up_unproc(0) := FALSE;
     up_unproc(1) := FALSE;
     up_unproc(2) := FALSE;
+    down_unproc(0) := FALSE;
+    down_unproc(1) := FALSE;
     down_unproc(2) := FALSE;
     down_unproc(3) := FALSE
 
@@ -67,40 +65,7 @@ OPERATIONS
 
     advance_time =
         BEGIN
-            VAR pp, rr, tt IN
-                pp := FALSE; rr := FALSE; tt := 0;
-                pp <-- is_dir_button_pressed(1, button_dir_up);
-                rr <-- is_up_request_active(1);
-                tt <-- get_button_dir_timer(1, button_dir_up);
-                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_dir_timer(1, button_dir_up) END;
-                pp <-- is_dir_button_pressed(2, button_dir_up);
-                rr <-- is_up_request_active(2);
-                tt <-- get_button_dir_timer(2, button_dir_up);
-                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_dir_timer(2, button_dir_up) END;
-                pp <-- is_dir_button_pressed(2, button_dir_down);
-                rr <-- is_down_request_active(2);
-                tt <-- get_button_dir_timer(2, button_dir_down);
-                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_dir_timer(2, button_dir_down) END;
-                pp <-- is_dir_button_pressed(3, button_dir_down);
-                rr <-- is_down_request_active(3);
-                tt <-- get_button_dir_timer(3, button_dir_down);
-                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_dir_timer(3, button_dir_down) END;
-                pp <-- is_floor_button_pressed(1);
-                rr <-- is_internal_request_active(1);
-                tt <-- get_button_floor_timer(1);
-                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_floor_timer(1) END;
-                pp <-- is_floor_button_pressed(2);
-                rr <-- is_internal_request_active(2);
-                tt <-- get_button_floor_timer(2);
-                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_floor_timer(2) END;
-                pp <-- is_floor_button_pressed(3);
-                rr <-- is_internal_request_active(3);
-                tt <-- get_button_floor_timer(3);
-                IF pp = TRUE & rr = TRUE & tt < 3 THEN increase_button_floor_timer(3) END;
-                pp <-- is_door_open;
-                tt <-- get_door_open_timer;
-                IF pp = TRUE & tt < 120 THEN tick_door END
-            END;
+            advance_control_time;
             door_changed := FALSE;
             VAR ii, tt IN
                 ii := 1; tt := 0;
@@ -126,20 +91,6 @@ OPERATIONS
                     ii := ii + 1
                 INVARIANT ii : 2..4
                 VARIANT 4 - ii
-                END
-            END;
-            VAR ha, dr, dt, nt IN
-                ha := FALSE; dr := FALSE; dt := 0; nt := 0;
-                ha <-- has_pending_floor_blink_on;
-                dr <-- is_door_open;
-                dt <-- get_door_open_timer;
-                nt := dt + 1;
-                IF ha = TRUE & dr = TRUE & dt < 120 & nt >= 120 THEN
-                    step_floor_blink_on_and_show_broken
-                ELSIF ha = TRUE THEN
-                    step_floor_blink_on
-                ELSIF dr = TRUE & dt < 120 & nt >= 120 THEN
-                    show_panel_broken
                 END
             END
         END;
@@ -204,12 +155,16 @@ OPERATIONS
     start_maintenance =
         BEGIN
             enter_maintenance_and_reset;
-            floor_unproc(1) := FALSE;
+            floor_unproc(0) := FALSE;
+    floor_unproc(1) := FALSE;
             floor_unproc(2) := FALSE;
             floor_unproc(3) := FALSE;
-            up_unproc(1) := FALSE;
+            up_unproc(0) := FALSE;
+    up_unproc(1) := FALSE;
             up_unproc(2) := FALSE;
-            down_unproc(2) := FALSE;
+            down_unproc(0) := FALSE;
+    down_unproc(1) := FALSE;
+    down_unproc(2) := FALSE;
             down_unproc(3) := FALSE
         END;
 

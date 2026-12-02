@@ -1,0 +1,209 @@
+#ifndef _RequestService_h
+#define _RequestService_h
+
+#include <stdint.h>
+#include <stdbool.h>
+/* Clause SEES */
+#include "ElevatorContext.h"
+
+/* Clause INCLUDES */
+#include "CabinState.h"
+#include "ElevatorRequests.h"
+#include "CabinCapacity.h"
+#include "ElevatorMaintenance.h"
+#include "CabinDoor.h"
+#include "ElevatorTimers.h"
+
+/* Clause IMPORTS */
+#include "CabinState.h"
+#include "ElevatorRequests.h"
+#include "CabinCapacity.h"
+#include "ElevatorMaintenance.h"
+#include "CabinDoor.h"
+#include "ElevatorTimers.h"
+#define RequestService__change_direction CabinState__change_direction
+#define RequestService__move_cabin CabinState__move_cabin
+#define RequestService__get_current_floor CabinState__get_current_floor
+#define RequestService__get_movement_state CabinState__get_movement_state
+#define RequestService__get_direction CabinState__get_direction
+#define RequestService__is_moving CabinState__is_moving
+#define RequestService__is_stopped CabinState__is_stopped
+#define RequestService__update_panel_display ElevatorRequests__update_panel_display
+#define RequestService__show_panel_broken ElevatorRequests__show_panel_broken
+#define RequestService__step_floor_blink_on ElevatorRequests__step_floor_blink_on
+#define RequestService__step_floor_blink_on_and_show_broken ElevatorRequests__step_floor_blink_on_and_show_broken
+#define RequestService__release_floor_and_dir_buttons ElevatorRequests__release_floor_and_dir_buttons
+#define RequestService__press_floor_button ElevatorRequests__press_floor_button
+#define RequestService__release_floor_button ElevatorRequests__release_floor_button
+#define RequestService__press_dir_button ElevatorRequests__press_dir_button
+#define RequestService__release_dir_button ElevatorRequests__release_dir_button
+#define RequestService__press_door_button ElevatorRequests__press_door_button
+#define RequestService__release_door_button ElevatorRequests__release_door_button
+#define RequestService__clear_door_led_and_display ElevatorRequests__clear_door_led_and_display
+#define RequestService__press_floor_button_and_blink_off ElevatorRequests__press_floor_button_and_blink_off
+#define RequestService__press_dir_button_and_blink_off ElevatorRequests__press_dir_button_and_blink_off
+#define RequestService__press_door_button_and_blink_off ElevatorRequests__press_door_button_and_blink_off
+#define RequestService__complete_pending_off ElevatorRequests__complete_pending_off
+#define RequestService__exit_maintenance_display ElevatorRequests__exit_maintenance_display
+#define RequestService__register_internal_request ElevatorRequests__register_internal_request
+#define RequestService__register_up_request ElevatorRequests__register_up_request
+#define RequestService__register_down_request ElevatorRequests__register_down_request
+#define RequestService__open_automatically CabinDoor__open_automatically
+#define RequestService__close_automatically CabinDoor__close_automatically
+#define RequestService__open_immediately CabinDoor__open_immediately
+#define RequestService__close_immediately CabinDoor__close_immediately
+#define RequestService__get_door_state CabinDoor__get_door_state
+#define RequestService__is_door_open CabinDoor__is_door_open
+#define RequestService__is_door_closed CabinDoor__is_door_closed
+#define RequestService__increase_button_dir_timer ElevatorTimers__increase_button_dir_timer
+#define RequestService__increase_button_floor_timer ElevatorTimers__increase_button_floor_timer
+#define RequestService__reset_button_dir_timer ElevatorTimers__reset_button_dir_timer
+#define RequestService__reset_button_floor_timer ElevatorTimers__reset_button_floor_timer
+#define RequestService__reset_all_button_timers ElevatorTimers__reset_all_button_timers
+#define RequestService__reset_open_door_timer_and_clear_broken ElevatorTimers__reset_open_door_timer_and_clear_broken
+#define RequestService__tick ElevatorTimers__tick
+#define RequestService__tick_door ElevatorTimers__tick_door
+#define RequestService__set_cabin_broken ElevatorTimers__set_cabin_broken
+#define RequestService__unset_cabin_broken ElevatorTimers__unset_cabin_broken
+#define RequestService__get_button_dir_timer ElevatorTimers__get_button_dir_timer
+#define RequestService__get_button_floor_timer ElevatorTimers__get_button_floor_timer
+#define RequestService__get_door_open_timer ElevatorTimers__get_door_open_timer
+#define RequestService__is_cabin_broken ElevatorTimers__is_cabin_broken
+#define RequestService__insert_key ElevatorMaintenance__insert_key
+#define RequestService__enter_maintenance ElevatorMaintenance__enter_maintenance
+#define RequestService__remove_key ElevatorMaintenance__remove_key
+#define RequestService__is_key_inserted ElevatorMaintenance__is_key_inserted
+#define RequestService__is_maintenance_mode ElevatorMaintenance__is_maintenance_mode
+#define RequestService__has_active_requests ElevatorRequests__has_active_requests
+#define RequestService__has_internal_requests ElevatorRequests__has_internal_requests
+#define RequestService__has_up_requests ElevatorRequests__has_up_requests
+#define RequestService__has_down_requests ElevatorRequests__has_down_requests
+#define RequestService__has_requests_in_direction ElevatorRequests__has_requests_in_direction
+#define RequestService__is_request_active ElevatorRequests__is_request_active
+#define RequestService__is_internal_request_active ElevatorRequests__is_internal_request_active
+#define RequestService__is_up_request_active ElevatorRequests__is_up_request_active
+#define RequestService__is_down_request_active ElevatorRequests__is_down_request_active
+#define RequestService__has_pending_floor_blink_on ElevatorRequests__has_pending_floor_blink_on
+#define RequestService__is_dir_button_pressed ElevatorRequests__is_dir_button_pressed
+#define RequestService__is_floor_button_pressed ElevatorRequests__is_floor_button_pressed
+#define RequestService__is_door_button_pressed ElevatorRequests__is_door_button_pressed
+#define RequestService__get_dir_led ElevatorRequests__get_dir_led
+#define RequestService__get_floor_led ElevatorRequests__get_floor_led
+#define RequestService__get_door_led ElevatorRequests__get_door_led
+#define RequestService__are_all_leds_inactive ElevatorRequests__are_all_leds_inactive
+#define RequestService__get_panel_floor ElevatorRequests__get_panel_floor
+#define RequestService__get_panel_direction ElevatorRequests__get_panel_direction
+
+#ifdef __cplusplus
+extern "C" {
+#endif /* __cplusplus */
+
+
+/* Clause SETS */
+typedef enum
+{
+    RequestService__rest,
+    RequestService__moving_up,
+    RequestService__moving_down
+    
+} RequestService__CABIN_STATES;
+#define RequestService__CABIN_STATES__max 3
+typedef enum
+{
+    RequestService__up,
+    RequestService__down,
+    RequestService__stop
+    
+} RequestService__MOVEMENT_DIRECTIONS;
+#define RequestService__MOVEMENT_DIRECTIONS__max 3
+typedef enum
+{
+    RequestService__panel_dir_inactive,
+    RequestService__panel_dir_up,
+    RequestService__panel_dir_down,
+    RequestService__panel_dir_broken_elevator
+    
+} RequestService__PANEL_DIR_STATES;
+#define RequestService__PANEL_DIR_STATES__max 4
+typedef enum
+{
+    RequestService__button_door_close,
+    RequestService__button_door_open
+    
+} RequestService__BUTTON_DOOR_OPTIONS;
+#define RequestService__BUTTON_DOOR_OPTIONS__max 2
+typedef enum
+{
+    RequestService__button_led_active,
+    RequestService__button_led_inactive,
+    RequestService__button_led_blinking
+    
+} RequestService__BUTTON_LED_STATES;
+#define RequestService__BUTTON_LED_STATES__max 3
+typedef enum
+{
+    RequestService__button_press,
+    RequestService__button_released
+    
+} RequestService__BUTTON_PRESS_STATES;
+#define RequestService__BUTTON_PRESS_STATES__max 2
+typedef enum
+{
+    RequestService__door_open,
+    RequestService__door_closed
+    
+} RequestService__DOOR_STATES;
+#define RequestService__DOOR_STATES__max 2
+
+/* Clause CONCRETE_CONSTANTS */
+/* Basic constants */
+#define RequestService__NO_REQUEST 0
+/* Array and record constants */
+
+
+/* Clause CONCRETE_VARIABLES */
+
+extern void RequestService__INITIALISATION(void);
+
+/* Clause OPERATIONS */
+
+extern void RequestService__select_next_request(void);
+extern void RequestService__start_moving(CabinState__MOVEMENT_DIRECTIONS ddir);
+extern void RequestService__move_one_floor(void);
+extern void RequestService__stop_cabin(void);
+extern void RequestService__serve_active_request(void);
+extern void RequestService__add_cabin_weight(int32_t ww);
+extern void RequestService__remove_cabin_weight(int32_t ww);
+extern void RequestService__zero_cabin_weight(void);
+extern void RequestService__insert_maintenance_key(void);
+extern void RequestService__enter_maintenance_mode(void);
+extern void RequestService__exit_maintenance_mode(void);
+extern void RequestService__clear_active_request(void);
+extern void RequestService__stop_at_next_floor(void);
+extern void RequestService__cancel_internal_hold(int32_t ffloor);
+extern void RequestService__cancel_up_hold(int32_t ffloor);
+extern void RequestService__cancel_down_hold(int32_t ffloor);
+extern void RequestService__reject_last_internal_hold(int32_t ffloor);
+extern void RequestService__get_active_request(int32_t *res);
+extern void RequestService__get_sweep_direction(CabinState__MOVEMENT_DIRECTIONS *res);
+extern void RequestService__should_stop_at_next_floor(bool *res);
+extern void RequestService__advance_control_time(void);
+extern void RequestService__release_and_reset_buttons(void);
+extern void RequestService__enter_maintenance_and_reset(void);
+extern void RequestService__release_internal_and_reset(int32_t ffloor);
+extern void RequestService__release_up_and_reset(int32_t ffloor);
+extern void RequestService__release_down_and_reset(int32_t ffloor);
+extern void RequestService__cancel_internal_and_reset(int32_t ffloor);
+extern void RequestService__reject_internal_and_reset(int32_t ffloor);
+extern void RequestService__cancel_up_and_reset(int32_t ffloor);
+extern void RequestService__cancel_down_and_reset(int32_t ffloor);
+extern void RequestService__close_door_auto_and_refresh(void);
+extern void RequestService__open_door_immediate_and_clear(void);
+extern void RequestService__close_door_immediate_and_clear(void);
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */
+
+
+#endif /* _RequestService_h */

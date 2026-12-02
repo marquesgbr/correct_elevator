@@ -1,0 +1,142 @@
+#ifndef _ElevatorRequests_h
+#define _ElevatorRequests_h
+
+#include <stdint.h>
+#include <stdbool.h>
+/* Clause SEES */
+#include "ElevatorContext.h"
+
+/* Clause INCLUDES */
+#include "ElevatorPanels.h"
+
+/* Clause IMPORTS */
+#include "ElevatorPanels.h"
+#define ElevatorRequests__press_dir_button ElevatorPanels__press_dir_button
+#define ElevatorRequests__release_dir_button ElevatorPanels__release_dir_button
+#define ElevatorRequests__press_floor_button ElevatorPanels__press_floor_button
+#define ElevatorRequests__release_floor_button ElevatorPanels__release_floor_button
+#define ElevatorRequests__press_door_button ElevatorPanels__press_door_button
+#define ElevatorRequests__release_door_button ElevatorPanels__release_door_button
+#define ElevatorRequests__clear_door_led_and_display ElevatorPanels__clear_door_led_and_display
+#define ElevatorRequests__press_floor_button_and_blink_off ElevatorPanels__press_floor_button_and_blink_off
+#define ElevatorRequests__press_dir_button_and_blink_off ElevatorPanels__press_dir_button_and_blink_off
+#define ElevatorRequests__press_door_button_and_blink_off ElevatorPanels__press_door_button_and_blink_off
+#define ElevatorRequests__complete_pending_off ElevatorPanels__complete_pending_off
+#define ElevatorRequests__exit_maintenance_display ElevatorPanels__exit_maintenance_display
+#define ElevatorRequests__set_floor_led ElevatorPanels__set_floor_led
+#define ElevatorRequests__set_dir_led ElevatorPanels__set_dir_led
+#define ElevatorRequests__set_door_led ElevatorPanels__set_door_led
+#define ElevatorRequests__change_excess_weight ElevatorPanels__change_excess_weight
+#define ElevatorRequests__change_maintenance_indicator ElevatorPanels__change_maintenance_indicator
+#define ElevatorRequests__blink_floor_led ElevatorPanels__blink_floor_led
+#define ElevatorRequests__blink_dir_led ElevatorPanels__blink_dir_led
+#define ElevatorRequests__blink_door_led ElevatorPanels__blink_door_led
+#define ElevatorRequests__blink_floor_led_twice_and_switch_off ElevatorPanels__blink_floor_led_twice_and_switch_off
+#define ElevatorRequests__blink_dir_led_twice_and_switch_off ElevatorPanels__blink_dir_led_twice_and_switch_off
+#define ElevatorRequests__blink_floor_led_twice_and_keep_on ElevatorPanels__blink_floor_led_twice_and_keep_on
+#define ElevatorRequests__complete_floor_led_blink ElevatorPanels__complete_floor_led_blink
+#define ElevatorRequests__complete_floor_led_blink_and_keep_on ElevatorPanels__complete_floor_led_blink_and_keep_on
+#define ElevatorRequests__complete_floor_blink_on_and_show_broken ElevatorPanels__complete_floor_blink_on_and_show_broken
+#define ElevatorRequests__step_floor_blink_on ElevatorPanels__step_floor_blink_on
+#define ElevatorRequests__step_floor_blink_on_and_show_broken ElevatorPanels__step_floor_blink_on_and_show_broken
+#define ElevatorRequests__complete_dir_led_blink ElevatorPanels__complete_dir_led_blink
+#define ElevatorRequests__all_leds_off ElevatorPanels__all_leds_off
+#define ElevatorRequests__clear_all_buttons ElevatorPanels__clear_all_buttons
+#define ElevatorRequests__release_floor_and_dir_buttons ElevatorPanels__release_floor_and_dir_buttons
+#define ElevatorRequests__set_panel_floor ElevatorPanels__set_panel_floor
+#define ElevatorRequests__set_panel_direction ElevatorPanels__set_panel_direction
+#define ElevatorRequests__update_panel_display ElevatorPanels__update_panel_display
+#define ElevatorRequests__show_panel_broken ElevatorPanels__show_panel_broken
+#define ElevatorRequests__clear_panel_broken ElevatorPanels__clear_panel_broken
+#define ElevatorRequests__get_panel_floor ElevatorPanels__get_panel_floor
+#define ElevatorRequests__get_panel_direction ElevatorPanels__get_panel_direction
+#define ElevatorRequests__is_panel_broken ElevatorPanels__is_panel_broken
+#define ElevatorRequests__is_dir_button_pressed ElevatorPanels__is_dir_button_pressed
+#define ElevatorRequests__is_floor_button_pressed ElevatorPanels__is_floor_button_pressed
+#define ElevatorRequests__is_door_button_pressed ElevatorPanels__is_door_button_pressed
+#define ElevatorRequests__get_dir_led ElevatorPanels__get_dir_led
+#define ElevatorRequests__get_floor_led ElevatorPanels__get_floor_led
+#define ElevatorRequests__get_door_led ElevatorPanels__get_door_led
+#define ElevatorRequests__are_all_leds_inactive ElevatorPanels__are_all_leds_inactive
+#define ElevatorRequests__has_pending_floor_blink_on ElevatorPanels__has_pending_floor_blink_on
+
+#ifdef __cplusplus
+extern "C" {
+#endif /* __cplusplus */
+
+
+/* Clause SETS */
+typedef enum
+{
+    ElevatorRequests__panel_dir_inactive,
+    ElevatorRequests__panel_dir_up,
+    ElevatorRequests__panel_dir_down,
+    ElevatorRequests__panel_dir_broken_elevator
+    
+} ElevatorRequests__PANEL_DIR_STATES;
+#define ElevatorRequests__PANEL_DIR_STATES__max 4
+typedef enum
+{
+    ElevatorRequests__button_door_close,
+    ElevatorRequests__button_door_open
+    
+} ElevatorRequests__BUTTON_DOOR_OPTIONS;
+#define ElevatorRequests__BUTTON_DOOR_OPTIONS__max 2
+typedef enum
+{
+    ElevatorRequests__button_led_active,
+    ElevatorRequests__button_led_inactive,
+    ElevatorRequests__button_led_blinking
+    
+} ElevatorRequests__BUTTON_LED_STATES;
+#define ElevatorRequests__BUTTON_LED_STATES__max 3
+typedef enum
+{
+    ElevatorRequests__button_press,
+    ElevatorRequests__button_released
+    
+} ElevatorRequests__BUTTON_PRESS_STATES;
+#define ElevatorRequests__BUTTON_PRESS_STATES__max 2
+
+/* Clause CONCRETE_CONSTANTS */
+/* Basic constants */
+/* Array and record constants */
+
+/* Clause CONCRETE_VARIABLES */
+
+extern void ElevatorRequests__INITIALISATION(void);
+
+/* Clause OPERATIONS */
+
+extern void ElevatorRequests__register_internal_request(int32_t target_floor);
+extern void ElevatorRequests__register_up_request(int32_t target_floor);
+extern void ElevatorRequests__register_down_request(int32_t target_floor);
+extern void ElevatorRequests__serve_internal_request(int32_t target_floor);
+extern void ElevatorRequests__serve_up_request(int32_t target_floor);
+extern void ElevatorRequests__serve_down_request(int32_t target_floor);
+extern void ElevatorRequests__serve_floor_requests(int32_t target_floor);
+extern void ElevatorRequests__cancel_internal_request(int32_t target_floor);
+extern void ElevatorRequests__cancel_up_request(int32_t target_floor);
+extern void ElevatorRequests__cancel_down_request(int32_t target_floor);
+extern void ElevatorRequests__cancel_internal_by_hold(int32_t target_floor);
+extern void ElevatorRequests__blink_last_internal_request(int32_t target_floor);
+extern void ElevatorRequests__cancel_up_by_hold(int32_t target_floor);
+extern void ElevatorRequests__cancel_down_by_hold(int32_t target_floor);
+extern void ElevatorRequests__has_active_requests(bool *res);
+extern void ElevatorRequests__has_internal_requests(bool *res);
+extern void ElevatorRequests__has_up_requests(bool *res);
+extern void ElevatorRequests__has_down_requests(bool *res);
+extern void ElevatorRequests__is_request_active(int32_t ffloor, bool *res);
+extern void ElevatorRequests__is_internal_request_active(int32_t ffloor, bool *res);
+extern void ElevatorRequests__is_up_request_active(int32_t ffloor, bool *res);
+extern void ElevatorRequests__is_down_request_active(int32_t ffloor, bool *res);
+extern void ElevatorRequests__has_requests_in_direction(int32_t curr_fl, ElevatorContext__BUTTON_DIR_OPTIONS ddir, bool *res);
+extern void ElevatorRequests__cancel_all_requests(void);
+extern void ElevatorRequests__cancel_all_requests_for_maintenance(void);
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */
+
+
+#endif /* _ElevatorRequests_h */

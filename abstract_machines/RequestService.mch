@@ -411,15 +411,21 @@ OPERATIONS
     /* Composite operations used by ElevatorControl. Each is one abstract
        operation, so the caller does not combine several RequestService calls
        in a single parallel substitution. */
-    advance_control_time(active_dir, active_floor, door_is_open) =
+    advance_control_time =
         PRE
-            active_dir : (1..3) * BUTTON_DIR_OPTIONS --> BOOL &
-            active_floor : 1..3 --> BOOL &
-            door_is_open : BOOL &
             cabin_broken = FALSE &
             maintenance_mode = FALSE
         THEN
-            tick(active_dir, active_floor, door_is_open) ||
+            tick(
+                bool(button_dir_press(1, button_dir_up) = button_press & 1 : up_requests),
+                bool(button_dir_press(2, button_dir_up) = button_press & 2 : up_requests),
+                bool(button_dir_press(2, button_dir_down) = button_press & 2 : down_requests),
+                bool(button_dir_press(3, button_dir_down) = button_press & 3 : down_requests),
+                bool(button_floor_press(1) = button_press & 1 : internal_requests),
+                bool(button_floor_press(2) = button_press & 2 : internal_requests),
+                bool(button_floor_press(3) = button_press & 3 : internal_requests),
+                bool(door_state = door_open)
+            ) ||
             IF pending_floor_blink_on /= {} &
                door_state = door_open &
                door_open_timer + 1 < DOOR_OPEN_LIMIT &
