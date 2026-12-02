@@ -1,0 +1,194 @@
+/* ElevatorTimers_i
+ * B0 implementation of ElevatorTimers.
+ *
+ * The non-rectangular direction-timer function is split into up/down arrays.
+ * Bulk timer resets use loops.
+ */
+IMPLEMENTATION
+    ElevatorTimers_i
+
+REFINES
+    ElevatorTimers
+
+SEES
+    ElevatorContext,
+    ElevatorMaintenance
+
+VALUES
+    BUTTON_HOLD_LIMIT = 3;
+    DOOR_OPEN_LIMIT = 120
+
+CONCRETE_VARIABLES
+    up_timer,
+    down_timer,
+    floor_timer,
+    door_open_timer,
+    cabin_broken
+
+INVARIANT
+    up_timer : 1..2 --> 0..3 &
+    down_timer : 2..3 --> 0..3 &
+    floor_timer : 1..3 --> 0..3 &
+    door_open_timer : 0..120 &
+    cabin_broken : BOOL &
+
+    !(ff).(ff : 1..2 =>
+        button_dir_timer(ff, button_dir_up) = up_timer(ff)) &
+    !(ff).(ff : 2..3 =>
+        button_dir_timer(ff, button_dir_down) = down_timer(ff)) &
+    !(ff).(ff : 1..3 =>
+        button_floor_timer(ff) = floor_timer(ff))
+
+INITIALISATION
+    up_timer(1) := 0;
+    up_timer(2) := 0;
+    down_timer(2) := 0;
+    down_timer(3) := 0;
+    floor_timer(1) := 0;
+    floor_timer(2) := 0;
+    floor_timer(3) := 0;
+    door_open_timer := 0;
+    cabin_broken := FALSE
+
+OPERATIONS
+
+    increase_button_dir_timer(ffloor, ddir) =
+        BEGIN
+            IF ddir = button_dir_up THEN
+                up_timer(ffloor) := up_timer(ffloor) + 1
+            ELSE
+                down_timer(ffloor) := down_timer(ffloor) + 1
+            END
+        END;
+
+    increase_button_floor_timer(ffloor) =
+        BEGIN
+            floor_timer(ffloor) := floor_timer(ffloor) + 1
+        END;
+
+    reset_button_dir_timer(ffloor, ddir) =
+        BEGIN
+            IF ddir = button_dir_up THEN
+                up_timer(ffloor) := 0
+            ELSE
+                down_timer(ffloor) := 0
+            END
+        END;
+
+    reset_button_floor_timer(ffloor) =
+        BEGIN
+            floor_timer(ffloor) := 0
+        END;
+
+    reset_all_button_timers =
+        VAR ii IN
+            ii := 1;
+            WHILE ii <= 2 DO
+                up_timer(ii) := 0;
+                ii := ii + 1
+            INVARIANT
+                ii : 1..3
+            VARIANT
+                3 - ii
+            END;
+            ii := 2;
+            WHILE ii <= 3 DO
+                down_timer(ii) := 0;
+                ii := ii + 1
+            INVARIANT
+                ii : 2..4
+            VARIANT
+                4 - ii
+            END;
+            ii := 1;
+            WHILE ii <= 3 DO
+                floor_timer(ii) := 0;
+                ii := ii + 1
+            INVARIANT
+                ii : 1..4
+            VARIANT
+                4 - ii
+            END
+        END;
+
+    reset_open_door_timer_and_clear_broken =
+        BEGIN
+            door_open_timer := 0;
+            cabin_broken := FALSE
+        END;
+
+    tick(active_dir, active_floor, door_open) =
+        BEGIN
+            VAR ii, bb, tt IN
+                ii := 1;
+                bb := FALSE;
+                tt := 0;
+                WHILE ii <= 2 DO
+                    bb := active_dir(ii, button_dir_up);
+                    tt := up_timer(ii);
+                    IF bb = TRUE & tt < 3 THEN
+                        up_timer(ii) := tt + 1
+                    END;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..3
+                VARIANT
+                    3 - ii
+                END
+            END;
+            VAR ii, bb, tt IN
+                ii := 2;
+                bb := FALSE;
+                tt := 0;
+                WHILE ii <= 3 DO
+                    bb := active_dir(ii, button_dir_down);
+                    tt := down_timer(ii);
+                    IF bb = TRUE & tt < 3 THEN
+                        down_timer(ii) := tt + 1
+                    END;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 2..4
+                VARIANT
+                    4 - ii
+                END
+            END;
+            VAR ii, bb, tt IN
+                ii := 1;
+                bb := FALSE;
+                tt := 0;
+                WHILE ii <= 3 DO
+                    bb := active_floor(ii);
+                    tt := floor_timer(ii);
+                    IF bb = TRUE & tt < 3 THEN
+                        floor_timer(ii) := tt + 1
+                    END;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..4
+                VARIANT
+                    4 - ii
+                END
+            END;
+            IF door_open = TRUE THEN
+                VAR vv IN
+                    vv := door_open_timer + 1;
+                    door_open_timer := vv;
+                    IF vv >= 120 THEN
+                        cabin_broken := TRUE
+                    END
+                END
+            END
+        END;
+
+    set_cabin_broken =
+        BEGIN
+            cabin_broken := TRUE
+        END;
+
+    unset_cabin_broken =
+        BEGIN
+            cabin_broken := FALSE
+        END
+
+END

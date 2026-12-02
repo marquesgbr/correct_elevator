@@ -183,17 +183,16 @@ OPERATIONS
             
         THEN
             tick(
-                {bb | bb : BUTTONS_IN_FLOORS &
-                        button_dir_press(bb) = button_press &
-                        bb : (up_requests * {button_dir_up})}
-                \/
-                {bb | bb : BUTTONS_IN_FLOORS &
-                        button_dir_press(bb) = button_press &
-                        bb : (down_requests * {button_dir_down})},
-                {ff | ff : FLOORS &
-                        button_floor_press(ff) = button_press &
-                        ff : internal_requests}
-            ) || 
+                %xx.(xx : (1..3) * BUTTON_DIR_OPTIONS |
+                        bool(xx : {bb | bb : BUTTONS_IN_FLOORS &
+                                          button_dir_press(bb) = button_press &
+                                          ((bb : (up_requests * {button_dir_up})) or
+                                           (bb : (down_requests * {button_dir_down})))} )),
+                %ff.(ff : 1..3 |
+                        bool(button_floor_press(ff) = button_press &
+                             ff : internal_requests)),
+                bool(door_state = door_open)
+            ) ||
             door_state_changed := FALSE ||
             IF BUTTON_HOLD_LIMIT : ran(button_floor_timer) THEN
                 floor_button_unprocessed := 
