@@ -1,0 +1,699 @@
+/* ElevatorPanels_i
+ * B0 implementation of ElevatorPanels, refining ElevatorPanels_r3.
+ *
+ * The bulk operations are unrolled for the current three floors. This keeps
+ * the generated code simple; loops can replace the unrolling if 3 is
+ * generalised later.
+ */
+IMPLEMENTATION
+    ElevatorPanels_i
+
+REFINES
+    ElevatorPanels_r3
+
+SEES
+    ElevatorContext
+
+CONCRETE_VARIABLES
+    panel_curr_direction,
+    excess_weight_indicator,
+    maintenance_indicator
+
+INITIALISATION
+    floor_led(1) := button_led_inactive;
+    floor_led(2) := button_led_inactive;
+    floor_led(3) := button_led_inactive;
+    floor_press(1) := button_released;
+    floor_press(2) := button_released;
+    floor_press(3) := button_released;
+    up_led(1) := button_led_inactive;
+    up_led(2) := button_led_inactive;
+    up_press(1) := button_released;
+    up_press(2) := button_released;
+    down_led(2) := button_led_inactive;
+    down_led(3) := button_led_inactive;
+    down_press(2) := button_released;
+    down_press(3) := button_released;
+    door_open_led := button_led_inactive;
+    door_close_led := button_led_inactive;
+    door_open_press := button_released;
+    door_close_press := button_released;
+    panel_floor := 1;
+    panel_curr_direction := panel_dir_inactive;
+    excess_weight_indicator := FALSE;
+    maintenance_indicator := FALSE;
+    pending_floor_off(1) := FALSE;
+    pending_floor_off(2) := FALSE;
+    pending_floor_off(3) := FALSE;
+    pending_floor_on(1) := FALSE;
+    pending_floor_on(2) := FALSE;
+    pending_floor_on(3) := FALSE;
+    pending_up_off(1) := FALSE;
+    pending_up_off(2) := FALSE;
+    pending_down_off(2) := FALSE;
+    pending_down_off(3) := FALSE;
+    pending_door_open_off := FALSE;
+    pending_door_close_off := FALSE;
+    floor_off_first(1) := FALSE;
+    floor_off_first(2) := FALSE;
+    floor_off_first(3) := FALSE;
+    floor_on_first(1) := FALSE;
+    floor_on_first(2) := FALSE;
+    floor_on_first(3) := FALSE;
+    dir_up_off_first(1) := FALSE;
+    dir_up_off_first(2) := FALSE;
+    dir_down_off_first(2) := FALSE;
+    dir_down_off_first(3) := FALSE;
+    door_open_off_first := FALSE;
+    door_close_off_first := FALSE
+
+OPERATIONS
+
+    press_dir_button(ffloor, ddir) =
+    BEGIN
+            IF ddir = button_dir_up THEN
+                up_press(ffloor) := button_press
+            ELSE
+                down_press(ffloor) := button_press
+            END
+        END;
+
+    release_dir_button(ffloor, ddir) =
+    BEGIN
+            IF ddir = button_dir_up THEN
+                up_press(ffloor) := button_released
+            ELSE
+                down_press(ffloor) := button_released
+            END
+        END;
+
+    press_floor_button(ffloor) =
+    BEGIN
+            floor_press(ffloor) := button_press
+        END;
+
+    release_floor_button(ffloor) =
+    BEGIN
+            floor_press(ffloor) := button_released
+        END;
+
+    press_door_button(dbutton) =
+    BEGIN
+            IF dbutton = button_door_open THEN
+                door_open_press := button_press ;
+                door_open_led := button_led_active ;
+                pending_door_open_off := FALSE ;
+                door_open_off_first := FALSE
+            ELSE
+                door_close_press := button_press ;
+                door_close_led := button_led_active ;
+                pending_door_close_off := FALSE ;
+                door_close_off_first := FALSE
+            END
+        END;
+
+    release_door_button(dbutton) =
+    BEGIN
+            IF dbutton = button_door_open THEN
+                door_open_press := button_released ;
+                IF door_open_led = button_led_active THEN
+                    door_open_led := button_led_inactive ;
+                    pending_door_open_off := FALSE ;
+                    door_open_off_first := FALSE
+                END
+            ELSE
+                door_close_press := button_released ;
+                IF door_close_led = button_led_active THEN
+                    door_close_led := button_led_inactive ;
+                    pending_door_close_off := FALSE ;
+                    door_close_off_first := FALSE
+                END
+            END
+        END;
+
+    press_floor_button_and_blink_off(ffloor) =
+    BEGIN
+            floor_press(ffloor) := button_press ;
+            floor_led(ffloor) := button_led_blinking ;
+            pending_floor_off(ffloor) := TRUE ;
+            pending_floor_on(ffloor) := FALSE ;
+            floor_off_first(ffloor) := TRUE ;
+            floor_on_first(ffloor) := FALSE
+        END;
+
+    press_dir_button_and_blink_off(ffloor, ddir) =
+    BEGIN
+            IF ddir = button_dir_up THEN
+                up_press(ffloor) := button_press ;
+                up_led(ffloor) := button_led_blinking ;
+                pending_up_off(ffloor) := TRUE ;
+                dir_up_off_first(ffloor) := TRUE
+            ELSE
+                down_press(ffloor) := button_press ;
+                down_led(ffloor) := button_led_blinking ;
+                pending_down_off(ffloor) := TRUE ;
+                dir_down_off_first(ffloor) := TRUE
+            END
+        END;
+
+    press_door_button_and_blink_off(dbutton) =
+    BEGIN
+            IF dbutton = button_door_open THEN
+                door_open_press := button_press ;
+                door_open_led := button_led_blinking ;
+                pending_door_open_off := TRUE ;
+                door_open_off_first := TRUE
+            ELSE
+                door_close_press := button_press ;
+                door_close_led := button_led_blinking ;
+                pending_door_close_off := TRUE ;
+                door_close_off_first := TRUE
+            END
+        END;
+
+    set_dir_led(ffloor, ddir, lstate) =
+    BEGIN
+            IF ddir = button_dir_up THEN
+                up_led(ffloor) := lstate ;
+                pending_up_off(ffloor) := FALSE ;
+                dir_up_off_first(ffloor) := FALSE
+            ELSE
+                down_led(ffloor) := lstate ;
+                pending_down_off(ffloor) := FALSE ;
+                dir_down_off_first(ffloor) := FALSE
+            END
+        END;
+
+    set_floor_led(ffloor, lstate) =
+    BEGIN
+            floor_led(ffloor) := lstate ;
+            pending_floor_off(ffloor) := FALSE ;
+            pending_floor_on(ffloor) := FALSE ;
+            floor_off_first(ffloor) := FALSE ;
+            floor_on_first(ffloor) := FALSE
+        END;
+
+    set_door_led(dbutton, lstate) =
+    BEGIN
+            IF dbutton = button_door_open THEN
+                door_open_led := lstate ;
+                pending_door_open_off := FALSE ;
+                door_open_off_first := FALSE
+            ELSE
+                door_close_led := lstate ;
+                pending_door_close_off := FALSE ;
+                door_close_off_first := FALSE
+            END
+        END;
+
+    clear_door_led_and_display(dbutton, ffloor, ddir) =
+    BEGIN
+            IF dbutton = button_door_open THEN
+                door_open_led := button_led_inactive ;
+                pending_door_open_off := FALSE ;
+                door_open_off_first := FALSE
+            ELSE
+                door_close_led := button_led_inactive ;
+                pending_door_close_off := FALSE ;
+                door_close_off_first := FALSE
+            END ;
+            panel_floor := ffloor ;
+            panel_curr_direction := ddir
+        END;
+
+    clear_floor_request_leds(ffloor) =
+    BEGIN
+            floor_led(ffloor) := button_led_inactive ;
+            IF ffloor < 3 THEN
+                up_led(ffloor) := button_led_inactive ;
+                pending_up_off(ffloor) := FALSE ;
+                dir_up_off_first(ffloor) := FALSE
+            END ;
+            IF ffloor > 1 THEN
+                down_led(ffloor) := button_led_inactive ;
+                pending_down_off(ffloor) := FALSE ;
+                dir_down_off_first(ffloor) := FALSE
+            END ;
+            pending_floor_off(ffloor) := FALSE ;
+            pending_floor_on(ffloor) := FALSE ;
+            floor_off_first(ffloor) := FALSE ;
+            floor_on_first(ffloor) := FALSE
+        END;
+
+    blink_dir_led(ffloor, ddir) =
+    BEGIN
+            IF ddir = button_dir_up THEN
+                up_led(ffloor) := button_led_blinking ;
+                pending_up_off(ffloor) := FALSE ;
+                dir_up_off_first(ffloor) := FALSE
+            ELSE
+                down_led(ffloor) := button_led_blinking ;
+                pending_down_off(ffloor) := FALSE ;
+                dir_down_off_first(ffloor) := FALSE
+            END
+        END;
+
+    blink_floor_led(ffloor) =
+    BEGIN
+            floor_led(ffloor) := button_led_blinking ;
+            pending_floor_off(ffloor) := FALSE ;
+            pending_floor_on(ffloor) := FALSE ;
+            floor_off_first(ffloor) := FALSE ;
+            floor_on_first(ffloor) := FALSE
+        END;
+
+    blink_door_led(dbutton) =
+    BEGIN
+            IF dbutton = button_door_open THEN
+                door_open_led := button_led_blinking
+            ELSE
+                door_close_led := button_led_blinking
+            END
+        END;
+
+    all_leds_off =
+        BEGIN
+            floor_led(1) := button_led_inactive;
+            floor_led(2) := button_led_inactive;
+            floor_led(3) := button_led_inactive;
+            up_led(1) := button_led_inactive;
+            up_led(2) := button_led_inactive;
+            down_led(2) := button_led_inactive;
+            down_led(3) := button_led_inactive;
+            door_open_led := button_led_inactive;
+            door_close_led := button_led_inactive;
+            pending_floor_off(1) := FALSE;
+            pending_floor_off(2) := FALSE;
+            pending_floor_off(3) := FALSE;
+            pending_floor_on(1) := FALSE;
+            pending_floor_on(2) := FALSE;
+            pending_floor_on(3) := FALSE;
+            pending_up_off(1) := FALSE;
+            pending_up_off(2) := FALSE;
+            pending_down_off(2) := FALSE;
+            pending_down_off(3) := FALSE;
+            pending_door_open_off := FALSE;
+            pending_door_close_off := FALSE;
+            floor_off_first(1) := FALSE;
+            floor_off_first(2) := FALSE;
+            floor_off_first(3) := FALSE;
+            floor_on_first(1) := FALSE;
+            floor_on_first(2) := FALSE;
+            floor_on_first(3) := FALSE;
+            dir_up_off_first(1) := FALSE;
+            dir_up_off_first(2) := FALSE;
+            dir_down_off_first(2) := FALSE;
+            dir_down_off_first(3) := FALSE;
+            door_open_off_first := FALSE;
+            door_close_off_first := FALSE
+        END;
+
+    enter_maintenance_display =
+        BEGIN
+            floor_led(1) := button_led_inactive;
+            floor_led(2) := button_led_inactive;
+            floor_led(3) := button_led_inactive;
+            up_led(1) := button_led_inactive;
+            up_led(2) := button_led_inactive;
+            down_led(2) := button_led_inactive;
+            down_led(3) := button_led_inactive;
+            floor_press(1) := button_released;
+            floor_press(2) := button_released;
+            floor_press(3) := button_released;
+            up_press(1) := button_released;
+            up_press(2) := button_released;
+            down_press(2) := button_released;
+            down_press(3) := button_released;
+            door_open_led := button_led_inactive;
+            door_close_led := button_led_inactive;
+            door_open_press := button_released;
+            door_close_press := button_released;
+            pending_floor_off(1) := FALSE;
+            pending_floor_off(2) := FALSE;
+            pending_floor_off(3) := FALSE;
+            pending_floor_on(1) := FALSE;
+            pending_floor_on(2) := FALSE;
+            pending_floor_on(3) := FALSE;
+            pending_up_off(1) := FALSE;
+            pending_up_off(2) := FALSE;
+            pending_down_off(2) := FALSE;
+            pending_down_off(3) := FALSE;
+            pending_door_open_off := FALSE;
+            pending_door_close_off := FALSE;
+            floor_off_first(1) := FALSE;
+            floor_off_first(2) := FALSE;
+            floor_off_first(3) := FALSE;
+            floor_on_first(1) := FALSE;
+            floor_on_first(2) := FALSE;
+            floor_on_first(3) := FALSE;
+            dir_up_off_first(1) := FALSE;
+            dir_up_off_first(2) := FALSE;
+            dir_down_off_first(2) := FALSE;
+            dir_down_off_first(3) := FALSE;
+            door_open_off_first := FALSE;
+            door_close_off_first := FALSE;
+            maintenance_indicator := TRUE
+        END;
+
+    exit_maintenance_display =
+        BEGIN
+            floor_led(1) := button_led_inactive;
+            floor_led(2) := button_led_inactive;
+            floor_led(3) := button_led_inactive;
+            up_led(1) := button_led_inactive;
+            up_led(2) := button_led_inactive;
+            down_led(2) := button_led_inactive;
+            down_led(3) := button_led_inactive;
+            floor_press(1) := button_released;
+            floor_press(2) := button_released;
+            floor_press(3) := button_released;
+            up_press(1) := button_released;
+            up_press(2) := button_released;
+            down_press(2) := button_released;
+            down_press(3) := button_released;
+            door_open_led := button_led_inactive;
+            door_close_led := button_led_inactive;
+            door_open_press := button_released;
+            door_close_press := button_released;
+            pending_floor_off(1) := FALSE;
+            pending_floor_off(2) := FALSE;
+            pending_floor_off(3) := FALSE;
+            pending_floor_on(1) := FALSE;
+            pending_floor_on(2) := FALSE;
+            pending_floor_on(3) := FALSE;
+            pending_up_off(1) := FALSE;
+            pending_up_off(2) := FALSE;
+            pending_down_off(2) := FALSE;
+            pending_down_off(3) := FALSE;
+            pending_door_open_off := FALSE;
+            pending_door_close_off := FALSE;
+            floor_off_first(1) := FALSE;
+            floor_off_first(2) := FALSE;
+            floor_off_first(3) := FALSE;
+            floor_on_first(1) := FALSE;
+            floor_on_first(2) := FALSE;
+            floor_on_first(3) := FALSE;
+            dir_up_off_first(1) := FALSE;
+            dir_up_off_first(2) := FALSE;
+            dir_down_off_first(2) := FALSE;
+            dir_down_off_first(3) := FALSE;
+            door_open_off_first := FALSE;
+            door_close_off_first := FALSE;
+            maintenance_indicator := FALSE
+        END;
+
+    clear_all_buttons =
+        BEGIN
+            floor_press(1) := button_released;
+            floor_press(2) := button_released;
+            floor_press(3) := button_released;
+            up_press(1) := button_released;
+            up_press(2) := button_released;
+            down_press(2) := button_released;
+            down_press(3) := button_released;
+            door_open_press := button_released;
+            door_close_press := button_released
+        END;
+
+    release_floor_and_dir_buttons =
+        BEGIN
+            floor_press(1) := button_released;
+            floor_press(2) := button_released;
+            floor_press(3) := button_released;
+            up_press(1) := button_released;
+            up_press(2) := button_released;
+            down_press(2) := button_released;
+            down_press(3) := button_released
+        END;
+
+    blink_floor_led_twice_and_switch_off(ffloor) =
+    BEGIN
+            floor_led(ffloor) := button_led_blinking ;
+            pending_floor_off(ffloor) := TRUE ;
+            pending_floor_on(ffloor) := FALSE ;
+            floor_off_first(ffloor) := TRUE ;
+            floor_on_first(ffloor) := FALSE
+        END;
+
+    blink_floor_led_twice_and_keep_on(ffloor) =
+    BEGIN
+            floor_led(ffloor) := button_led_blinking ;
+            pending_floor_on(ffloor) := TRUE ;
+            pending_floor_off(ffloor) := FALSE ;
+            floor_on_first(ffloor) := TRUE ;
+            floor_off_first(ffloor) := FALSE
+        END;
+
+    complete_floor_led_blink(ffloor) =
+    BEGIN
+            floor_led(ffloor) := button_led_inactive ;
+            pending_floor_off(ffloor) := FALSE ;
+            floor_off_first(ffloor) := FALSE
+        END;
+
+    complete_floor_led_blink_and_keep_on(ffloor) =
+    BEGIN
+            floor_led(ffloor) := button_led_active ;
+            pending_floor_on(ffloor) := FALSE ;
+            floor_on_first(ffloor) := FALSE
+        END;
+
+    complete_floor_blink_on_and_show_broken(ffloor) =
+    BEGIN
+            floor_led(ffloor) := button_led_active ;
+            pending_floor_on(ffloor) := FALSE ;
+            floor_on_first(ffloor) := FALSE ;
+            panel_curr_direction := panel_dir_broken_elevator
+        END;
+
+    blink_dir_led_twice_and_switch_off(ffloor, ddir) =
+    BEGIN
+            IF ddir = button_dir_up THEN
+                up_led(ffloor) := button_led_blinking ;
+                pending_up_off(ffloor) := TRUE ;
+                dir_up_off_first(ffloor) := TRUE
+            ELSE
+                down_led(ffloor) := button_led_blinking ;
+                pending_down_off(ffloor) := TRUE ;
+                dir_down_off_first(ffloor) := TRUE
+            END
+        END;
+
+    complete_dir_led_blink(ffloor, ddir) =
+    BEGIN
+            IF ddir = button_dir_up THEN
+                up_led(ffloor) := button_led_inactive ;
+                pending_up_off(ffloor) := FALSE ;
+                dir_up_off_first(ffloor) := FALSE
+            ELSE
+                down_led(ffloor) := button_led_inactive ;
+                pending_down_off(ffloor) := FALSE ;
+                dir_down_off_first(ffloor) := FALSE
+            END
+        END;
+
+    complete_pending_off =
+        BEGIN
+            IF pending_floor_off(1) = TRUE & floor_off_first(1) = FALSE THEN
+                floor_led(1) := button_led_inactive
+            END;
+            IF pending_floor_off(2) = TRUE & floor_off_first(2) = FALSE THEN
+                floor_led(2) := button_led_inactive
+            END;
+            IF pending_floor_off(3) = TRUE & floor_off_first(3) = FALSE THEN
+                floor_led(3) := button_led_inactive
+            END;
+            IF pending_up_off(1) = TRUE & dir_up_off_first(1) = FALSE THEN
+                up_led(1) := button_led_inactive
+            END;
+            IF pending_up_off(2) = TRUE & dir_up_off_first(2) = FALSE THEN
+                up_led(2) := button_led_inactive
+            END;
+            IF pending_down_off(2) = TRUE & dir_down_off_first(2) = FALSE THEN
+                down_led(2) := button_led_inactive
+            END;
+            IF pending_down_off(3) = TRUE & dir_down_off_first(3) = FALSE THEN
+                down_led(3) := button_led_inactive
+            END;
+            IF pending_door_open_off = TRUE & door_open_off_first = FALSE THEN
+                door_open_led := button_led_inactive
+            END;
+            IF pending_door_close_off = TRUE & door_close_off_first = FALSE THEN
+                door_close_led := button_led_inactive
+            END;
+            pending_floor_off(1) := floor_off_first(1);
+            pending_floor_off(2) := floor_off_first(2);
+            pending_floor_off(3) := floor_off_first(3);
+            pending_up_off(1) := dir_up_off_first(1);
+            pending_up_off(2) := dir_up_off_first(2);
+            pending_down_off(2) := dir_down_off_first(2);
+            pending_down_off(3) := dir_down_off_first(3);
+            pending_door_open_off := door_open_off_first;
+            pending_door_close_off := door_close_off_first;
+            floor_off_first(1) := FALSE;
+            floor_off_first(2) := FALSE;
+            floor_off_first(3) := FALSE;
+            dir_up_off_first(1) := FALSE;
+            dir_up_off_first(2) := FALSE;
+            dir_down_off_first(2) := FALSE;
+            dir_down_off_first(3) := FALSE;
+            door_open_off_first := FALSE;
+            door_close_off_first := FALSE
+        END;
+
+    step_floor_blink_on =
+        BEGIN
+            IF pending_floor_on(1) = TRUE & floor_on_first(1) = FALSE THEN
+                floor_led(1) := button_led_active
+            END;
+            IF pending_floor_on(2) = TRUE & floor_on_first(2) = FALSE THEN
+                floor_led(2) := button_led_active
+            END;
+            IF pending_floor_on(3) = TRUE & floor_on_first(3) = FALSE THEN
+                floor_led(3) := button_led_active
+            END;
+            pending_floor_on(1) := floor_on_first(1);
+            pending_floor_on(2) := floor_on_first(2);
+            pending_floor_on(3) := floor_on_first(3);
+            floor_on_first(1) := FALSE;
+            floor_on_first(2) := FALSE;
+            floor_on_first(3) := FALSE
+        END;
+
+    step_floor_blink_on_and_show_broken =
+        BEGIN
+            IF pending_floor_on(1) = TRUE & floor_on_first(1) = FALSE THEN
+                floor_led(1) := button_led_active
+            END;
+            IF pending_floor_on(2) = TRUE & floor_on_first(2) = FALSE THEN
+                floor_led(2) := button_led_active
+            END;
+            IF pending_floor_on(3) = TRUE & floor_on_first(3) = FALSE THEN
+                floor_led(3) := button_led_active
+            END;
+            pending_floor_on(1) := floor_on_first(1);
+            pending_floor_on(2) := floor_on_first(2);
+            pending_floor_on(3) := floor_on_first(3);
+            floor_on_first(1) := FALSE;
+            floor_on_first(2) := FALSE;
+            floor_on_first(3) := FALSE;
+            panel_curr_direction := panel_dir_broken_elevator
+        END;
+
+    set_panel_floor(ffloor) =
+    BEGIN
+            panel_floor := ffloor
+        END;
+
+    set_panel_direction(ddir) =
+    BEGIN
+            panel_curr_direction := ddir
+        END;
+
+    update_panel_display(ffloor, ddir) =
+    BEGIN
+            panel_floor := ffloor ;
+            panel_curr_direction := ddir
+        END;
+
+    show_panel_broken =
+        BEGIN
+            panel_curr_direction := panel_dir_broken_elevator
+        END;
+
+    clear_panel_broken =
+        BEGIN
+            panel_curr_direction := panel_dir_inactive
+        END;
+
+    change_excess_weight(on_off) =
+    BEGIN
+            excess_weight_indicator := on_off
+        END;
+
+    change_maintenance_indicator(on_off) =
+    BEGIN
+            maintenance_indicator := on_off
+        END;
+
+    res <-- get_panel_floor =
+        BEGIN
+            res := panel_floor
+        END;
+
+    res <-- get_panel_direction =
+        BEGIN
+            res := panel_curr_direction
+        END;
+
+    res <-- is_panel_broken =
+        BEGIN
+            res := bool(panel_curr_direction = panel_dir_broken_elevator)
+        END;
+
+    res <-- is_excess_weight_on =
+        BEGIN
+            res := excess_weight_indicator
+        END;
+
+    res <-- is_dir_button_pressed(ffloor, ddir) =
+    BEGIN
+            IF ddir = button_dir_up THEN
+                res := bool(up_press(ffloor) = button_press)
+            ELSE
+                res := bool(down_press(ffloor) = button_press)
+            END
+        END;
+
+    res <-- is_floor_button_pressed(ffloor) =
+    BEGIN
+            res := bool(floor_press(ffloor) = button_press)
+        END;
+
+    res <-- is_door_button_pressed(dbutton) =
+    BEGIN
+            IF dbutton = button_door_open THEN
+                res := bool(door_open_press = button_press)
+            ELSE
+                res := bool(door_close_press = button_press)
+            END
+        END;
+
+    res <-- get_dir_led(ffloor, ddir) =
+    BEGIN
+            IF ddir = button_dir_up THEN
+                res := up_led(ffloor)
+            ELSE
+                res := down_led(ffloor)
+            END
+        END;
+
+    res <-- get_floor_led(ffloor) =
+    BEGIN
+            res := floor_led(ffloor)
+        END;
+
+    res <-- get_door_led(dbutton) =
+    BEGIN
+            IF dbutton = button_door_open THEN
+                res := door_open_led
+            ELSE
+                res := door_close_led
+            END
+        END;
+
+    res <-- are_all_leds_inactive =
+        BEGIN
+            res := bool(
+                floor_led(1) = button_led_inactive &
+                floor_led(2) = button_led_inactive &
+                floor_led(3) = button_led_inactive &
+                up_led(1) = button_led_inactive &
+                up_led(2) = button_led_inactive &
+                down_led(2) = button_led_inactive &
+                down_led(3) = button_led_inactive &
+                door_open_led = button_led_inactive &
+                door_close_led = button_led_inactive)
+        END
+
+END
