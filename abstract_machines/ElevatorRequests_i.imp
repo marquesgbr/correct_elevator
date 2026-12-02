@@ -182,6 +182,22 @@ OPERATIONS
             set_dir_led(target_floor, button_dir_down, button_led_inactive)
         END;
 
+    res <-- is_request_active(ffloor) =
+        VAR b1, b2, b3 IN
+            b1 := internal_req(ffloor);
+            IF ffloor <= 2 THEN
+                b2 := up_req(ffloor)
+            ELSE
+                b2 := FALSE
+            END;
+            IF ffloor >= 2 THEN
+                b3 := down_req(ffloor)
+            ELSE
+                b3 := FALSE
+            END;
+            res := bool(b1 = TRUE or b2 = TRUE or b3 = TRUE)
+        END;
+
     res <-- is_internal_request_active(ffloor) =
         BEGIN
             res := internal_req(ffloor)

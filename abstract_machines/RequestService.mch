@@ -50,7 +50,7 @@ CONSTANTS
     NO_REQUEST
 
 PROPERTIES
-    NO_REQUEST : INTEGER &
+    NO_REQUEST : INT &
     NO_REQUEST = MIN_FLOOR - 1 &
     NO_REQUEST < MIN_FLOOR
 
@@ -122,7 +122,8 @@ OPERATIONS
        same operation so the display invariant is preserved. */
     start_moving(ddir) =
         PRE
-            ddir : MOVEMENT_DIRECTIONS - {stop} &
+            ddir : MOVEMENT_DIRECTIONS &
+            ddir /= stop &
             curr_state = rest &
             curr_active_request /= NO_REQUEST &
             curr_active_request /= curr_floor &
@@ -282,6 +283,8 @@ OPERATIONS
 
     cancel_internal_hold(ffloor) =
         PRE
+            ffloor : INT &
+            ffloor : FLOORS &
             ffloor : internal_requests &
             card(internal_requests) > 1
         THEN
@@ -298,6 +301,8 @@ OPERATIONS
 
     cancel_up_hold(ffloor) =
         PRE
+            ffloor : INT &
+            ffloor : FLOORS &
             ffloor : up_requests
         THEN
             cancel_up_by_hold(ffloor) ||
@@ -313,6 +318,8 @@ OPERATIONS
 
     cancel_down_hold(ffloor) =
         PRE
+            ffloor : INT &
+            ffloor : FLOORS &
             ffloor : down_requests
         THEN
             cancel_down_by_hold(ffloor) ||
@@ -328,6 +335,8 @@ OPERATIONS
 
     reject_last_internal_hold(ffloor) =
         PRE
+            ffloor : INT &
+            ffloor : FLOORS &
             ffloor : internal_requests &
             card(internal_requests) = 1
         THEN

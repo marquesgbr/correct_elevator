@@ -284,6 +284,16 @@ OPERATIONS
 		END
 	END;
 
+	res <-- is_request_active(ffloor) =
+	PRE
+		ffloor : INT &
+		ffloor : FLOORS
+	THEN
+		res := bool(ffloor : internal_requests or
+		            ffloor : up_requests or
+		            ffloor : down_requests)
+	END;
+
 	res <-- is_internal_request_active(ffloor) =
 	PRE
 		ffloor : INT &
