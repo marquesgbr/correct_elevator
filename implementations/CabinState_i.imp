@@ -1,0 +1,105 @@
+/* CabinState_i
+ * Author: agent
+ * B0 implementation of CabinState.
+ */
+IMPLEMENTATION
+    CabinState_i
+
+REFINES
+    CabinState
+
+SEES
+    ElevatorContext
+
+CONCRETE_VARIABLES
+    curr_floor_c,
+    curr_state_c
+
+INVARIANT
+    curr_floor_c : INT &
+    curr_floor_c = curr_floor &
+    curr_state_c : CABIN_STATES &
+    curr_state_c = curr_state
+
+INITIALISATION
+    curr_floor_c := MIN_FLOOR;
+    curr_state_c := rest
+
+OPERATIONS
+    change_direction(direction) =
+    BEGIN
+        IF direction = up & curr_floor_c < MAX_FLOOR THEN
+            curr_state_c := moving_up
+        ELSIF direction = down & curr_floor_c > MIN_FLOOR THEN
+            curr_state_c := moving_down
+        ELSE
+            curr_state_c := rest
+        END
+    END;
+
+    move_cabin =
+    BEGIN
+        IF curr_state_c = moving_up & curr_floor_c < MAX_FLOOR THEN
+            curr_floor_c := curr_floor_c + 1;
+            IF curr_floor_c = MAX_FLOOR THEN
+                curr_state_c := rest
+            END
+        ELSIF curr_state_c = moving_down & curr_floor_c > MIN_FLOOR THEN
+            curr_floor_c := curr_floor_c - 1;
+            IF curr_floor_c = MIN_FLOOR THEN
+                curr_state_c := rest
+            END
+        END
+    END;
+
+    advance_and_stop =
+    BEGIN
+        IF curr_state_c = moving_up THEN
+            curr_floor_c := curr_floor_c + 1;
+            curr_state_c := rest
+        ELSE
+            curr_floor_c := curr_floor_c - 1;
+            curr_state_c := rest
+        END
+    END;
+
+    res <-- get_current_floor =
+    BEGIN
+        res := curr_floor_c
+    END;
+
+    res <-- get_movement_state =
+    BEGIN
+        res := curr_state_c
+    END;
+
+    res <-- get_direction =
+    BEGIN
+        IF curr_state_c = moving_up THEN
+            res := up
+        ELSIF curr_state_c = moving_down THEN
+            res := down
+        ELSE
+            res := stop
+        END
+    END;
+
+    res <-- is_moving =
+    BEGIN
+        IF curr_state_c /= rest THEN
+            res := TRUE
+        ELSE
+            res := FALSE
+        END
+    END;
+
+    res <-- is_stopped =
+    BEGIN
+        IF curr_state_c = rest THEN
+            res := TRUE
+        ELSE
+            res := FALSE
+        END
+    END
+
+END

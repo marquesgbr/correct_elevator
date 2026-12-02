@@ -1,0 +1,16 @@
+/* ElevatorContext_i
+ * Author: agent
+ * Implementation of ElevatorContext constants for B0 / C code generation.
+ */
+IMPLEMENTATION
+    ElevatorContext_i
+
+REFINES
+    ElevatorContext
+
+VALUES
+    MIN_FLOOR = 1;
+    MAX_FLOOR = 3;
+    MAX_CAPACITY = 450
+
+END

@@ -1,0 +1,56 @@
+/* ElevatorMaintenance_i
+ * Author: agent
+ * B0 implementation of ElevatorMaintenance.
+ */
+IMPLEMENTATION
+    ElevatorMaintenance_i
+
+REFINES
+    ElevatorMaintenance
+
+SEES
+    ElevatorContext,
+    CabinState
+
+CONCRETE_VARIABLES
+    key_inserted_c,
+    maintenance_mode_c
+
+INVARIANT
+    key_inserted_c : BOOL &
+    key_inserted_c = key_inserted &
+    maintenance_mode_c : BOOL &
+    maintenance_mode_c = maintenance_mode
+
+INITIALISATION
+    key_inserted_c := FALSE;
+    maintenance_mode_c := FALSE
+
+OPERATIONS
+    insert_key =
+    BEGIN
+        key_inserted_c := TRUE
+    END;
+
+    enter_maintenance =
+    BEGIN
+        maintenance_mode_c := TRUE
+    END;
+
+    remove_key =
+    BEGIN
+        key_inserted_c := FALSE;
+        maintenance_mode_c := FALSE
+    END;
+
+    res <-- is_maintenance_mode =
+    BEGIN
+        res := maintenance_mode_c
+    END;
+
+    res <-- is_key_inserted =
+    BEGIN
+        res := key_inserted_c
+    END
+
+END

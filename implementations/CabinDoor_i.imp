@@ -1,0 +1,68 @@
+/* CabinDoor_i
+ * Author: agent
+ * B0 implementation of CabinDoor.
+ */
+IMPLEMENTATION
+    CabinDoor_i
+
+REFINES
+    CabinDoor
+
+SEES
+    CabinState
+
+CONCRETE_VARIABLES
+    door_state_c
+
+INVARIANT
+    door_state_c : DOOR_STATES &
+    door_state_c = door_state
+
+INITIALISATION
+    door_state_c := door_open
+
+OPERATIONS
+    open_automatically =
+    BEGIN
+        door_state_c := door_open
+    END;
+
+    close_automatically =
+    BEGIN
+        door_state_c := door_closed
+    END;
+
+    open_immediately =
+    BEGIN
+        door_state_c := door_open
+    END;
+
+    close_immediately =
+    BEGIN
+        door_state_c := door_closed
+    END;
+
+    res <-- get_door_state =
+    BEGIN
+        res := door_state_c
+    END;
+
+    res <-- is_door_open =
+    BEGIN
+        IF door_state_c = door_open THEN
+            res := TRUE
+        ELSE
+            res := FALSE
+        END
+    END;
+
+    res <-- is_door_closed =
+    BEGIN
+        IF door_state_c = door_closed THEN
+            res := TRUE
+        ELSE
+            res := FALSE
+        END
+    END
+
+END

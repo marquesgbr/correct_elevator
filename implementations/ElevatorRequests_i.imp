@@ -1,0 +1,403 @@
+/* ElevatorRequests_i
+ * Author: agent
+ * B0 implementation of ElevatorRequests.
+ */
+IMPLEMENTATION
+    ElevatorRequests_i
+
+REFINES
+    ElevatorRequests
+
+SEES
+    ElevatorContext
+
+IMPORTS
+    ElevatorPanels
+
+PROMOTES
+    press_dir_button,
+    release_dir_button,
+    press_floor_button,
+    release_floor_button,
+    press_door_button,
+    release_door_button,
+    clear_door_led_and_display,
+    press_floor_button_and_blink_off,
+    press_dir_button_and_blink_off,
+    press_door_button_and_blink_off,
+    complete_pending_off,
+    exit_maintenance_display,
+    set_floor_led,
+    set_dir_led,
+    set_door_led,
+    change_excess_weight,
+    change_maintenance_indicator,
+    blink_floor_led,
+    blink_dir_led,
+    blink_door_led,
+    blink_floor_led_twice_and_switch_off,
+    blink_dir_led_twice_and_switch_off,
+    blink_floor_led_twice_and_keep_on,
+    complete_floor_led_blink,
+    complete_floor_led_blink_and_keep_on,
+    complete_floor_blink_on_and_show_broken,
+    step_floor_blink_on,
+    step_floor_blink_on_and_show_broken,
+    complete_dir_led_blink,
+    all_leds_off,
+    clear_all_buttons,
+    release_floor_and_dir_buttons,
+    set_panel_floor,
+    set_panel_direction,
+    update_panel_display,
+    show_panel_broken,
+    clear_panel_broken,
+    get_panel_floor,
+    get_panel_direction,
+    is_panel_broken,
+    is_dir_button_pressed,
+    is_floor_button_pressed,
+    is_door_button_pressed,
+    get_dir_led,
+    get_floor_led,
+    get_door_led,
+    are_all_leds_inactive,
+    has_pending_floor_blink_on
+
+CONCRETE_VARIABLES
+    internal_req_arr,
+    up_req_arr,
+    down_req_arr
+
+INVARIANT
+    internal_req_arr : (0..MAX_FLOOR) --> BOOL &
+    up_req_arr : (0..MAX_FLOOR) --> BOOL &
+    down_req_arr : (0..MAX_FLOOR) --> BOOL &
+    !(ff).(ff : FLOORS =>
+        ((internal_req_arr(ff) = TRUE) <=> (ff : internal_requests))) &
+    !(ff).(ff : FLOORS =>
+        ((up_req_arr(ff) = TRUE) <=> (ff : up_requests))) &
+    !(ff).(ff : FLOORS =>
+        ((down_req_arr(ff) = TRUE) <=> (ff : down_requests)))
+
+INITIALISATION
+    internal_req_arr := (0..MAX_FLOOR) * {FALSE};
+    up_req_arr := (0..MAX_FLOOR) * {FALSE};
+    down_req_arr := (0..MAX_FLOOR) * {FALSE}
+
+OPERATIONS
+    register_internal_request(target_floor) =
+    BEGIN
+        internal_req_arr(target_floor) := TRUE;
+        set_floor_led(target_floor, button_led_active)
+    END;
+
+    register_up_request(target_floor) =
+    BEGIN
+        up_req_arr(target_floor) := TRUE;
+        set_dir_led(target_floor, button_dir_up, button_led_active)
+    END;
+
+    register_down_request(target_floor) =
+    BEGIN
+        down_req_arr(target_floor) := TRUE;
+        set_dir_led(target_floor, button_dir_down, button_led_active)
+    END;
+
+    serve_internal_request(target_floor) =
+    BEGIN
+        internal_req_arr(target_floor) := FALSE;
+        set_floor_led(target_floor, button_led_inactive)
+    END;
+
+    serve_up_request(target_floor) =
+    BEGIN
+        up_req_arr(target_floor) := FALSE;
+        set_dir_led(target_floor, button_dir_up, button_led_inactive)
+    END;
+
+    serve_down_request(target_floor) =
+    BEGIN
+        down_req_arr(target_floor) := FALSE;
+        set_dir_led(target_floor, button_dir_down, button_led_inactive)
+    END;
+
+    serve_floor_requests(target_floor) =
+    BEGIN
+        internal_req_arr(target_floor) := FALSE;
+        up_req_arr(target_floor) := FALSE;
+        down_req_arr(target_floor) := FALSE;
+        clear_floor_request_leds(target_floor)
+    END;
+
+    cancel_internal_request(target_floor) =
+    BEGIN
+        internal_req_arr(target_floor) := FALSE;
+        set_floor_led(target_floor, button_led_inactive)
+    END;
+
+    cancel_up_request(target_floor) =
+    BEGIN
+        up_req_arr(target_floor) := FALSE;
+        set_dir_led(target_floor, button_dir_up, button_led_inactive)
+    END;
+
+    cancel_down_request(target_floor) =
+    BEGIN
+        down_req_arr(target_floor) := FALSE;
+        set_dir_led(target_floor, button_dir_down, button_led_inactive)
+    END;
+
+    cancel_internal_by_hold(target_floor) =
+    BEGIN
+        internal_req_arr(target_floor) := FALSE;
+        set_floor_led(target_floor, button_led_inactive)
+    END;
+
+    blink_last_internal_request(target_floor) =
+    BEGIN
+        blink_floor_led_twice_and_keep_on(target_floor)
+    END;
+
+    cancel_up_by_hold(target_floor) =
+    BEGIN
+        up_req_arr(target_floor) := FALSE;
+        set_dir_led(target_floor, button_dir_up, button_led_inactive)
+    END;
+
+    cancel_down_by_hold(target_floor) =
+    BEGIN
+        down_req_arr(target_floor) := FALSE;
+        set_dir_led(target_floor, button_dir_down, button_led_inactive)
+    END;
+
+    res <-- has_active_requests =
+    BEGIN
+        VAR ii, found, ri, ru, rd IN
+            found := FALSE;
+            ii := MIN_FLOOR;
+            WHILE ii <= MAX_FLOOR DO
+                ri := internal_req_arr(ii);
+                ru := up_req_arr(ii);
+                rd := down_req_arr(ii);
+                IF ri = TRUE or ru = TRUE or rd = TRUE THEN
+                    found := TRUE
+                END;
+                ii := ii + 1
+            INVARIANT
+                ii : INT &
+                ii >= MIN_FLOOR &
+                ii <= MAX_FLOOR + 1 &
+                found : BOOL &
+                ((found = TRUE) <=> #(ff).(ff : MIN_FLOOR..(ii - 1) &
+                    (ff : internal_requests or ff : up_requests or ff : down_requests)))
+            VARIANT
+                MAX_FLOOR + 1 - ii
+            END;
+            res := found
+        END
+    END;
+
+    res <-- has_internal_requests =
+    BEGIN
+        VAR ii, found, ri IN
+            found := FALSE;
+            ii := MIN_FLOOR;
+            WHILE ii <= MAX_FLOOR DO
+                ri := internal_req_arr(ii);
+                IF ri = TRUE THEN
+                    found := TRUE
+                END;
+                ii := ii + 1
+            INVARIANT
+                ii : INT &
+                ii >= MIN_FLOOR &
+                ii <= MAX_FLOOR + 1 &
+                found : BOOL &
+                ((found = TRUE) <=> #(ff).(ff : MIN_FLOOR..(ii - 1) & ff : internal_requests))
+            VARIANT
+                MAX_FLOOR + 1 - ii
+            END;
+            res := found
+        END
+    END;
+
+    res <-- has_up_requests =
+    BEGIN
+        VAR ii, found, ru IN
+            found := FALSE;
+            ii := MIN_FLOOR;
+            WHILE ii <= MAX_FLOOR DO
+                ru := up_req_arr(ii);
+                IF ru = TRUE THEN
+                    found := TRUE
+                END;
+                ii := ii + 1
+            INVARIANT
+                ii : INT &
+                ii >= MIN_FLOOR &
+                ii <= MAX_FLOOR + 1 &
+                found : BOOL &
+                ((found = TRUE) <=> #(ff).(ff : MIN_FLOOR..(ii - 1) & ff : up_requests))
+            VARIANT
+                MAX_FLOOR + 1 - ii
+            END;
+            res := found
+        END
+    END;
+
+    res <-- has_down_requests =
+    BEGIN
+        VAR ii, found, rd IN
+            found := FALSE;
+            ii := MIN_FLOOR;
+            WHILE ii <= MAX_FLOOR DO
+                rd := down_req_arr(ii);
+                IF rd = TRUE THEN
+                    found := TRUE
+                END;
+                ii := ii + 1
+            INVARIANT
+                ii : INT &
+                ii >= MIN_FLOOR &
+                ii <= MAX_FLOOR + 1 &
+                found : BOOL &
+                ((found = TRUE) <=> #(ff).(ff : MIN_FLOOR..(ii - 1) & ff : down_requests))
+            VARIANT
+                MAX_FLOOR + 1 - ii
+            END;
+            res := found
+        END
+    END;
+
+    res <-- has_requests_in_direction(curr_fl, ddir) =
+    BEGIN
+        VAR ii, found, ri, ru, rd IN
+            found := FALSE;
+            IF ddir = button_dir_up THEN
+                ii := curr_fl + 1;
+                WHILE ii <= MAX_FLOOR DO
+                    ri := internal_req_arr(ii);
+                    ru := up_req_arr(ii);
+                    IF ri = TRUE or ru = TRUE THEN
+                        found := TRUE
+                    END;
+                    ii := ii + 1
+                INVARIANT
+                    ii : INT &
+                    ii >= curr_fl + 1 &
+                    ii <= MAX_FLOOR + 1 &
+                    found : BOOL &
+                    ((found = TRUE) <=> #(ff).(ff : (curr_fl + 1)..(ii - 1) &
+                        ff : (internal_requests \/ up_requests)))
+                VARIANT
+                    MAX_FLOOR + 1 - ii
+                END
+            ELSE
+                ii := MIN_FLOOR;
+                WHILE ii < curr_fl DO
+                    ri := internal_req_arr(ii);
+                    rd := down_req_arr(ii);
+                    IF ri = TRUE or rd = TRUE THEN
+                        found := TRUE
+                    END;
+                    ii := ii + 1
+                INVARIANT
+                    ii : INT &
+                    ii >= MIN_FLOOR &
+                    ii <= curr_fl &
+                    found : BOOL &
+                    ((found = TRUE) <=> #(ff).(ff : MIN_FLOOR..(ii - 1) &
+                        ff : (internal_requests \/ down_requests)))
+                VARIANT
+                    curr_fl - ii
+                END
+            END;
+            res := found
+        END
+    END;
+
+    cancel_all_requests =
+    BEGIN
+        VAR ii IN
+            ii := MIN_FLOOR;
+            WHILE ii <= MAX_FLOOR DO
+                internal_req_arr(ii) := FALSE;
+                up_req_arr(ii) := FALSE;
+                down_req_arr(ii) := FALSE;
+                ii := ii + 1
+            INVARIANT
+                ii : INT &
+                ii >= MIN_FLOOR &
+                ii <= MAX_FLOOR + 1 &
+                internal_req_arr : (0..MAX_FLOOR) --> BOOL &
+                up_req_arr : (0..MAX_FLOOR) --> BOOL &
+                down_req_arr : (0..MAX_FLOOR) --> BOOL &
+                !(ff).(ff : MIN_FLOOR..(ii - 1) =>
+                    internal_req_arr(ff) = FALSE &
+                    up_req_arr(ff) = FALSE &
+                    down_req_arr(ff) = FALSE)
+            VARIANT
+                MAX_FLOOR + 1 - ii
+            END;
+            all_leds_off
+        END
+    END;
+
+    cancel_all_requests_for_maintenance =
+    BEGIN
+        VAR ii IN
+            ii := MIN_FLOOR;
+            WHILE ii <= MAX_FLOOR DO
+                internal_req_arr(ii) := FALSE;
+                up_req_arr(ii) := FALSE;
+                down_req_arr(ii) := FALSE;
+                ii := ii + 1
+            INVARIANT
+                ii : INT &
+                ii >= MIN_FLOOR &
+                ii <= MAX_FLOOR + 1 &
+                internal_req_arr : (0..MAX_FLOOR) --> BOOL &
+                up_req_arr : (0..MAX_FLOOR) --> BOOL &
+                down_req_arr : (0..MAX_FLOOR) --> BOOL &
+                !(ff).(ff : MIN_FLOOR..(ii - 1) =>
+                    internal_req_arr(ff) = FALSE &
+                    up_req_arr(ff) = FALSE &
+                    down_req_arr(ff) = FALSE)
+            VARIANT
+                MAX_FLOOR + 1 - ii
+            END;
+            enter_maintenance_display
+        END
+    END;
+
+    res <-- is_internal_requested(ffloor) =
+    BEGIN
+        res := internal_req_arr(ffloor)
+    END;
+
+    res <-- is_up_requested(ffloor) =
+    BEGIN
+        res := up_req_arr(ffloor)
+    END;
+
+    res <-- is_down_requested(ffloor) =
+    BEGIN
+        res := down_req_arr(ffloor)
+    END;
+
+    res <-- has_request_at_floor(ffloor) =
+    BEGIN
+        VAR ri, ru, rd IN
+            ri := internal_req_arr(ffloor);
+            ru := up_req_arr(ffloor);
+            rd := down_req_arr(ffloor);
+            IF ri = TRUE or ru = TRUE or rd = TRUE THEN
+                res := TRUE
+            ELSE
+                res := FALSE
+            END
+        END
+    END
+
+END

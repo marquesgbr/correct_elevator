@@ -1,0 +1,7 @@
+THEORY User_Pass IS
+    ff(0) & dd(0) & ar(ContextBack) & pr
+END &
+THEORY ContextBack IS
+    (a <= b) => not(((a..b) * {c} \/ s) = {});
+    ((a..b) * {c} \/ (d..e) * {f}) : FIN(((a..b) * {c} \/ (d..e) * {f}))
+END

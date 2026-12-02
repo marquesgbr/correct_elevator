@@ -1,0 +1,257 @@
+/* ElevatorTimers_i
+ * Author: agent
+ * B0 implementation of ElevatorTimers.
+ */
+IMPLEMENTATION
+    ElevatorTimers_i
+
+REFINES
+    ElevatorTimers
+
+SEES
+    ElevatorContext,
+    CabinDoor,
+    ElevatorMaintenance,
+    ElevatorRequests
+
+VALUES
+    BUTTON_HOLD_LIMIT = 3;
+    DOOR_OPEN_LIMIT = 120
+
+CONCRETE_VARIABLES
+    dir_up_timer_arr,
+    dir_down_timer_arr,
+    floor_timer_arr,
+    door_open_timer_c,
+    cabin_broken_c
+
+INVARIANT
+    dir_up_timer_arr : (0..MAX_FLOOR) --> 0..BUTTON_HOLD_LIMIT &
+    dir_down_timer_arr : (0..MAX_FLOOR) --> 0..BUTTON_HOLD_LIMIT &
+    floor_timer_arr : (0..MAX_FLOOR) --> 0..BUTTON_HOLD_LIMIT &
+    door_open_timer_c : 0..DOOR_OPEN_LIMIT &
+    cabin_broken_c : BOOL &
+    FLOORS <| floor_timer_arr = button_floor_timer &
+    !(ff).(ff : MIN_FLOOR..(MAX_FLOOR - 1) =>
+        dir_up_timer_arr(ff) = button_dir_timer(ff, button_dir_up)) &
+    !(ff).(ff : (MIN_FLOOR + 1)..MAX_FLOOR =>
+        dir_down_timer_arr(ff) = button_dir_timer(ff, button_dir_down)) &
+    door_open_timer_c = door_open_timer &
+    cabin_broken_c = cabin_broken
+
+INITIALISATION
+    dir_up_timer_arr := (0..MAX_FLOOR) * {0};
+    dir_down_timer_arr := (0..MAX_FLOOR) * {0};
+    floor_timer_arr := (0..MAX_FLOOR) * {0};
+    door_open_timer_c := 0;
+    cabin_broken_c := FALSE
+
+OPERATIONS
+    increase_button_dir_timer(ffloor, ddir) =
+    BEGIN
+        VAR cur IN
+            IF ddir = button_dir_up THEN
+                cur := dir_up_timer_arr(ffloor);
+                dir_up_timer_arr(ffloor) := cur + 1
+            ELSE
+                cur := dir_down_timer_arr(ffloor);
+                dir_down_timer_arr(ffloor) := cur + 1
+            END
+        END
+    END;
+
+    increase_button_floor_timer(ffloor) =
+    BEGIN
+        VAR cur IN
+            cur := floor_timer_arr(ffloor);
+            floor_timer_arr(ffloor) := cur + 1
+        END
+    END;
+
+    reset_button_dir_timer(ffloor, ddir) =
+    BEGIN
+        IF ddir = button_dir_up THEN
+            dir_up_timer_arr(ffloor) := 0
+        ELSE
+            dir_down_timer_arr(ffloor) := 0
+        END
+    END;
+
+    reset_button_floor_timer(ffloor) =
+    BEGIN
+        floor_timer_arr(ffloor) := 0
+    END;
+
+    reset_all_button_timers =
+    BEGIN
+        VAR ii IN
+            ii := MIN_FLOOR;
+            WHILE ii <= MAX_FLOOR DO
+                dir_up_timer_arr(ii) := 0;
+                dir_down_timer_arr(ii) := 0;
+                floor_timer_arr(ii) := 0;
+                ii := ii + 1
+            INVARIANT
+                ii : INT &
+                ii >= MIN_FLOOR &
+                ii <= MAX_FLOOR + 1 &
+                dir_up_timer_arr : (0..MAX_FLOOR) --> 0..BUTTON_HOLD_LIMIT &
+                dir_down_timer_arr : (0..MAX_FLOOR) --> 0..BUTTON_HOLD_LIMIT &
+                floor_timer_arr : (0..MAX_FLOOR) --> 0..BUTTON_HOLD_LIMIT &
+                !(ff).(ff : MIN_FLOOR..(ii - 1) =>
+                    dir_up_timer_arr(ff) = 0 &
+                    dir_down_timer_arr(ff) = 0 &
+                    floor_timer_arr(ff) = 0)
+            VARIANT
+                MAX_FLOOR + 1 - ii
+            END
+        END
+    END;
+
+    reset_open_door_timer_and_clear_broken =
+    BEGIN
+        door_open_timer_c := 0;
+        cabin_broken_c := FALSE
+    END;
+
+    tick =
+    BEGIN
+        VAR ii, b_press, b_req, tval, d_open IN
+            ii := MIN_FLOOR;
+            WHILE ii < MAX_FLOOR DO
+                b_press <-- is_dir_button_pressed(ii, button_dir_up);
+                b_req <-- is_up_requested(ii);
+                tval := dir_up_timer_arr(ii);
+                IF b_press = TRUE & b_req = TRUE & tval < BUTTON_HOLD_LIMIT THEN
+                    dir_up_timer_arr(ii) := tval + 1
+                END;
+                ii := ii + 1
+            INVARIANT
+                ii : INT &
+                ii >= MIN_FLOOR &
+                ii <= MAX_FLOOR &
+                dir_up_timer_arr : (0..MAX_FLOOR) --> 0..BUTTON_HOLD_LIMIT &
+                !(ff).(ff : MIN_FLOOR..(ii - 1) =>
+                    ((button_dir_press(ff, button_dir_up) = button_press &
+                      ff : up_requests &
+                      button_dir_timer(ff, button_dir_up) < BUTTON_HOLD_LIMIT)
+                     => dir_up_timer_arr(ff) = button_dir_timer(ff, button_dir_up) + 1) &
+                    (not(button_dir_press(ff, button_dir_up) = button_press &
+                         ff : up_requests &
+                         button_dir_timer(ff, button_dir_up) < BUTTON_HOLD_LIMIT)
+                     => dir_up_timer_arr(ff) = button_dir_timer(ff, button_dir_up))
+                ) &
+                !(ff).(ff : ii..(MAX_FLOOR - 1) =>
+                    dir_up_timer_arr(ff) = button_dir_timer(ff, button_dir_up)
+                )
+            VARIANT
+                MAX_FLOOR - ii
+            END;
+
+            ii := MIN_FLOOR + 1;
+            WHILE ii <= MAX_FLOOR DO
+                b_press <-- is_dir_button_pressed(ii, button_dir_down);
+                b_req <-- is_down_requested(ii);
+                tval := dir_down_timer_arr(ii);
+                IF b_press = TRUE & b_req = TRUE & tval < BUTTON_HOLD_LIMIT THEN
+                    dir_down_timer_arr(ii) := tval + 1
+                END;
+                ii := ii + 1
+            INVARIANT
+                ii : INT &
+                ii >= MIN_FLOOR + 1 &
+                ii <= MAX_FLOOR + 1 &
+                dir_down_timer_arr : (0..MAX_FLOOR) --> 0..BUTTON_HOLD_LIMIT &
+                !(ff).(ff : (MIN_FLOOR + 1)..(ii - 1) =>
+                    ((button_dir_press(ff, button_dir_down) = button_press &
+                      ff : down_requests &
+                      button_dir_timer(ff, button_dir_down) < BUTTON_HOLD_LIMIT)
+                     => dir_down_timer_arr(ff) = button_dir_timer(ff, button_dir_down) + 1) &
+                    (not(button_dir_press(ff, button_dir_down) = button_press &
+                         ff : down_requests &
+                         button_dir_timer(ff, button_dir_down) < BUTTON_HOLD_LIMIT)
+                     => dir_down_timer_arr(ff) = button_dir_timer(ff, button_dir_down))
+                ) &
+                !(ff).(ff : ii..MAX_FLOOR =>
+                    dir_down_timer_arr(ff) = button_dir_timer(ff, button_dir_down)
+                )
+            VARIANT
+                MAX_FLOOR + 1 - ii
+            END;
+
+            ii := MIN_FLOOR;
+            WHILE ii <= MAX_FLOOR DO
+                b_press <-- is_floor_button_pressed(ii);
+                b_req <-- is_internal_requested(ii);
+                tval := floor_timer_arr(ii);
+                IF b_press = TRUE & b_req = TRUE & tval < BUTTON_HOLD_LIMIT THEN
+                    floor_timer_arr(ii) := tval + 1
+                END;
+                ii := ii + 1
+            INVARIANT
+                ii : INT &
+                ii >= MIN_FLOOR &
+                ii <= MAX_FLOOR + 1 &
+                floor_timer_arr : (0..MAX_FLOOR) --> 0..BUTTON_HOLD_LIMIT &
+                !(ff).(ff : MIN_FLOOR..(ii - 1) =>
+                    ((button_floor_press(ff) = button_press &
+                      ff : internal_requests &
+                      button_floor_timer(ff) < BUTTON_HOLD_LIMIT)
+                     => floor_timer_arr(ff) = button_floor_timer(ff) + 1) &
+                    (not(button_floor_press(ff) = button_press &
+                         ff : internal_requests &
+                         button_floor_timer(ff) < BUTTON_HOLD_LIMIT)
+                     => floor_timer_arr(ff) = button_floor_timer(ff))
+                ) &
+                !(ff).(ff : ii..MAX_FLOOR =>
+                    floor_timer_arr(ff) = button_floor_timer(ff)
+                )
+            VARIANT
+                MAX_FLOOR + 1 - ii
+            END;
+
+            d_open <-- is_door_open;
+            IF d_open = TRUE & door_open_timer_c < DOOR_OPEN_LIMIT THEN
+                door_open_timer_c := door_open_timer_c + 1;
+                IF door_open_timer_c >= DOOR_OPEN_LIMIT THEN
+                    cabin_broken_c := TRUE
+                END
+            END
+        END
+    END;
+
+    set_cabin_broken =
+    BEGIN
+        cabin_broken_c := TRUE
+    END;
+
+    unset_cabin_broken =
+    BEGIN
+        cabin_broken_c := FALSE
+    END;
+
+    res <-- get_button_dir_timer(ffloor, ddir) =
+    BEGIN
+        IF ddir = button_dir_up THEN
+            res := dir_up_timer_arr(ffloor)
+        ELSE
+            res := dir_down_timer_arr(ffloor)
+        END
+    END;
+
+    res <-- get_button_floor_timer(ffloor) =
+    BEGIN
+        res := floor_timer_arr(ffloor)
+    END;
+
+    res <-- get_door_open_timer =
+    BEGIN
+        res := door_open_timer_c
+    END;
+
+    res <-- is_cabin_broken =
+    BEGIN
+        res := cabin_broken_c
+    END
+
+END

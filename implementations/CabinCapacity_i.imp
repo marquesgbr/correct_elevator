@@ -1,0 +1,69 @@
+/* CabinCapacity_i
+ * Author: agent
+ * B0 implementation of CabinCapacity.
+ */
+IMPLEMENTATION
+    CabinCapacity_i
+
+REFINES
+    CabinCapacity
+
+SEES
+    ElevatorContext
+
+CONCRETE_VARIABLES
+    curr_weight_c,
+    exceeds_capacity_c
+
+INVARIANT
+    curr_weight_c : NAT &
+    curr_weight_c = curr_weight &
+    exceeds_capacity_c : BOOL &
+    exceeds_capacity_c = exceeds_capacity
+
+INITIALISATION
+    curr_weight_c := 0;
+    exceeds_capacity_c := FALSE
+
+OPERATIONS
+    add_weight(ww) =
+    BEGIN
+        curr_weight_c := curr_weight_c + ww;
+        IF curr_weight_c > MAX_CAPACITY THEN
+            exceeds_capacity_c := TRUE
+        ELSE
+            exceeds_capacity_c := FALSE
+        END
+    END;
+
+    remove_weight(ww) =
+    BEGIN
+        curr_weight_c := curr_weight_c - ww;
+        IF curr_weight_c > MAX_CAPACITY THEN
+            exceeds_capacity_c := TRUE
+        ELSE
+            exceeds_capacity_c := FALSE
+        END
+    END;
+
+    reset_weight =
+    BEGIN
+        curr_weight_c := 0;
+        exceeds_capacity_c := FALSE
+    END;
+
+    res <-- is_overweight =
+    BEGIN
+        res := exceeds_capacity_c
+    END;
+
+    res <-- can_move =
+    BEGIN
+        IF exceeds_capacity_c = TRUE THEN
+            res := FALSE
+        ELSE
+            res := TRUE
+        END
+    END
+
+END

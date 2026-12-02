@@ -1,0 +1,9 @@
+THEORY User_Pass IS
+    ff(0) & dd(0) & ar(TimersBack) & pr
+END &
+THEORY TimersBack IS
+    /* FLOORS domain-restriction preservation under singleton/comprehension overrides */
+    binhyp(s <| f = g) & binhyp(a : s) => ((s <| (f <+ {a |-> v})) = (g <+ {a |-> v}));
+    binhyp(s <| f = g) & binhyp(a : s) & binhyp(g(a) = v) => ((s <| (f <+ {a |-> w})) = (g <+ {a |-> w}));
+    binhyp(s <| f = g) & binhyp(d <: s) => ((s <| (f <+ %x.(x : d | v))) = (g <+ %x.(x : d | v)))
+END

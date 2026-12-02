@@ -1,0 +1,8 @@
+THEORY User_Pass IS
+    ff(0) & dd(0) & ar(PanelsBack) & pr
+END &
+THEORY PanelsBack IS
+    /* FLOORS domain-restriction preservation under singleton/comprehension overrides */
+    binhyp(s <| f = g) & binhyp(a : s) => ((s <| (f <+ {a |-> v})) = (g <+ {a |-> v}));
+    binhyp(s <| f = g) & binhyp(d <: s) => ((s <| (f <+ %x.(x : d | v))) = (g <+ %x.(x : d | v)))
+END
