@@ -1,0 +1,40 @@
+/* ElevatorMaintenance_i
+ * B0 implementation of ElevatorMaintenance.
+ */
+IMPLEMENTATION
+    ElevatorMaintenance_i
+
+REFINES
+    ElevatorMaintenance
+
+SEES
+    ElevatorContext,
+    CabinState
+
+CONCRETE_VARIABLES
+    key_inserted,
+    maintenance_mode
+
+INITIALISATION
+    key_inserted := FALSE;
+    maintenance_mode := FALSE
+
+OPERATIONS
+
+    insert_key =
+        BEGIN
+            key_inserted := TRUE
+        END;
+
+    enter_maintenance =
+        BEGIN
+            maintenance_mode := TRUE
+        END;
+
+    remove_key =
+        BEGIN
+            key_inserted := FALSE;
+            maintenance_mode := FALSE
+        END
+
+END
