@@ -1,0 +1,668 @@
+/* ElevatorPanels_r1
+ * First data refinement of ElevatorPanels.
+ *
+ * Refines the floor and direction button LEDs/presses into integer-indexed
+ * arrays. Door buttons, display state and blink bookkeeping remain abstract
+ * in this refinement.
+ */
+REFINEMENT
+    ElevatorPanels_r1
+
+REFINES
+    ElevatorPanels
+
+SEES
+    ElevatorContext
+
+CONCRETE_VARIABLES
+    floor_led,
+    floor_press,
+    up_led,
+    up_press,
+    down_led,
+    down_press
+
+ABSTRACT_VARIABLES
+    button_door_led,
+    button_door_press,
+
+    panel_curr_floor,
+    panel_curr_direction,
+    excess_weight_indicator,
+    maintenance_indicator,
+
+    pending_floor_blink_off,
+    pending_floor_blink_on,
+    pending_dir_blink_off,
+    pending_door_blink_off,
+    floor_blink_off_first,
+    floor_blink_on_first,
+    dir_blink_off_first,
+    door_blink_off_first
+
+INVARIANT
+    floor_led : 1..3 --> BUTTON_LED_STATES &
+    floor_press : 1..3 --> BUTTON_PRESS_STATES &
+
+    up_led : 1..2 --> BUTTON_LED_STATES &
+    up_press : 1..2 --> BUTTON_PRESS_STATES &
+
+    down_led : 2..3 --> BUTTON_LED_STATES &
+    down_press : 2..3 --> BUTTON_PRESS_STATES &
+
+    /* Gluing invariants for the disappearing abstract button state. */
+    !(ff).(ff : FLOORS =>
+        button_floor_led(ff) = floor_led(ff)) &
+    !(ff).(ff : FLOORS =>
+        button_floor_press(ff) = floor_press(ff)) &
+
+    !(ff).(ff : 1..2 =>
+        button_dir_led(ff, button_dir_up) = up_led(ff)) &
+    !(ff).(ff : 2..3 =>
+        button_dir_led(ff, button_dir_down) = down_led(ff)) &
+
+    !(ff).(ff : 1..2 =>
+        button_dir_press(ff, button_dir_up) = up_press(ff)) &
+    !(ff).(ff : 2..3 =>
+        button_dir_press(ff, button_dir_down) = down_press(ff))
+
+INITIALISATION
+    floor_led := (1..3) * {button_led_inactive} ||
+    floor_press := (1..3) * {button_released} ||
+
+    up_led := (1..2) * {button_led_inactive} ||
+    up_press := (1..2) * {button_released} ||
+
+    down_led := (2..3) * {button_led_inactive} ||
+    down_press := (2..3) * {button_released} ||
+
+    button_door_led := BUTTON_DOOR_OPTIONS * {button_led_inactive} ||
+    button_door_press := BUTTON_DOOR_OPTIONS * {button_released} ||
+
+    panel_curr_floor := MIN_FLOOR ||
+    panel_curr_direction := panel_dir_inactive ||
+    excess_weight_indicator := FALSE ||
+    maintenance_indicator := FALSE ||
+
+    pending_floor_blink_off := {} ||
+    pending_floor_blink_on := {} ||
+    pending_dir_blink_off := {} ||
+    pending_door_blink_off := {} ||
+    floor_blink_off_first := {} ||
+    floor_blink_on_first := {} ||
+    dir_blink_off_first := {} ||
+    door_blink_off_first := {}
+
+OPERATIONS
+
+    press_dir_button(ffloor, ddir) =
+        PRE
+            ffloor : FLOORS &
+            ddir : BUTTON_DIR_OPTIONS &
+            (ffloor, ddir) : BUTTONS_IN_FLOORS &
+            (ddir = button_dir_up => ffloor < MAX_FLOOR) &
+            (ddir = button_dir_down => ffloor > MIN_FLOOR)
+        THEN
+            IF ddir = button_dir_up THEN
+                up_press(ffloor) := button_press
+            ELSE
+                down_press(ffloor) := button_press
+            END
+        END;
+
+    release_dir_button(ffloor, ddir) =
+        PRE
+            ffloor : FLOORS &
+            ddir : BUTTON_DIR_OPTIONS &
+            (ffloor, ddir) : BUTTONS_IN_FLOORS &
+            (ddir = button_dir_up => ffloor < MAX_FLOOR) &
+            (ddir = button_dir_down => ffloor > MIN_FLOOR)
+        THEN
+            IF ddir = button_dir_up THEN
+                up_press(ffloor) := button_released
+            ELSE
+                down_press(ffloor) := button_released
+            END
+        END;
+
+    press_floor_button(ffloor) =
+        PRE
+            ffloor : FLOORS
+        THEN
+            floor_press(ffloor) := button_press
+        END;
+
+    release_floor_button(ffloor) =
+        PRE
+            ffloor : FLOORS
+        THEN
+            floor_press(ffloor) := button_released
+        END;
+
+    press_door_button(dbutton) =
+        PRE
+            dbutton : BUTTON_DOOR_OPTIONS
+        THEN
+            button_door_press(dbutton) := button_press ||
+            button_door_led(dbutton) := button_led_active ||
+            pending_door_blink_off := pending_door_blink_off - {dbutton} ||
+            door_blink_off_first := door_blink_off_first - {dbutton}
+        END;
+
+    release_door_button(dbutton) =
+        PRE
+            dbutton : BUTTON_DOOR_OPTIONS
+        THEN
+            button_door_press(dbutton) := button_released ||
+            IF button_door_led(dbutton) = button_led_active THEN
+                button_door_led(dbutton) := button_led_inactive ||
+                pending_door_blink_off := pending_door_blink_off - {dbutton} ||
+                door_blink_off_first := door_blink_off_first - {dbutton}
+            END
+        END;
+
+    press_floor_button_and_blink_off(ffloor) =
+        PRE
+            ffloor : FLOORS
+        THEN
+            floor_press(ffloor) := button_press ||
+            floor_led(ffloor) := button_led_blinking ||
+            pending_floor_blink_off := pending_floor_blink_off \/ {ffloor} ||
+            pending_floor_blink_on := pending_floor_blink_on - {ffloor} ||
+            floor_blink_off_first := floor_blink_off_first \/ {ffloor} ||
+            floor_blink_on_first := floor_blink_on_first - {ffloor}
+        END;
+
+    press_dir_button_and_blink_off(ffloor, ddir) =
+        PRE
+            ffloor : FLOORS &
+            ddir : BUTTON_DIR_OPTIONS &
+            (ffloor, ddir) : BUTTONS_IN_FLOORS &
+            (ddir = button_dir_up => ffloor < MAX_FLOOR) &
+            (ddir = button_dir_down => ffloor > MIN_FLOOR)
+        THEN
+            IF ddir = button_dir_up THEN
+                up_press(ffloor) := button_press ||
+                up_led(ffloor) := button_led_blinking ||
+                pending_dir_blink_off := pending_dir_blink_off \/ {(ffloor |-> button_dir_up)} ||
+                dir_blink_off_first := dir_blink_off_first \/ {(ffloor |-> button_dir_up)}
+            ELSE
+                down_press(ffloor) := button_press ||
+                down_led(ffloor) := button_led_blinking ||
+                pending_dir_blink_off := pending_dir_blink_off \/ {(ffloor |-> button_dir_down)} ||
+                dir_blink_off_first := dir_blink_off_first \/ {(ffloor |-> button_dir_down)}
+            END
+        END;
+
+    press_door_button_and_blink_off(dbutton) =
+        PRE
+            dbutton : BUTTON_DOOR_OPTIONS
+        THEN
+            button_door_press(dbutton) := button_press ||
+            button_door_led(dbutton) := button_led_blinking ||
+            pending_door_blink_off := pending_door_blink_off \/ {dbutton} ||
+            door_blink_off_first := door_blink_off_first \/ {dbutton}
+        END;
+
+    set_dir_led(ffloor, ddir, lstate) =
+        PRE
+            ffloor : FLOORS &
+            ddir : BUTTON_DIR_OPTIONS &
+            (ffloor, ddir) : BUTTONS_IN_FLOORS &
+            (ddir = button_dir_up => ffloor < MAX_FLOOR) &
+            (ddir = button_dir_down => ffloor > MIN_FLOOR) &
+            lstate : BUTTON_LED_STATES
+        THEN
+            IF ddir = button_dir_up THEN
+                up_led(ffloor) := lstate ||
+                pending_dir_blink_off := pending_dir_blink_off - {(ffloor |-> button_dir_up)} ||
+                dir_blink_off_first := dir_blink_off_first - {(ffloor |-> button_dir_up)}
+            ELSE
+                down_led(ffloor) := lstate ||
+                pending_dir_blink_off := pending_dir_blink_off - {(ffloor |-> button_dir_down)} ||
+                dir_blink_off_first := dir_blink_off_first - {(ffloor |-> button_dir_down)}
+            END
+        END;
+
+    set_floor_led(ffloor, lstate) =
+        PRE
+            ffloor : FLOORS &
+            lstate : BUTTON_LED_STATES
+        THEN
+            floor_led(ffloor) := lstate ||
+            pending_floor_blink_off := pending_floor_blink_off - {ffloor} ||
+            pending_floor_blink_on := pending_floor_blink_on - {ffloor} ||
+            floor_blink_off_first := floor_blink_off_first - {ffloor} ||
+            floor_blink_on_first := floor_blink_on_first - {ffloor}
+        END;
+
+    set_door_led(dbutton, lstate) =
+        PRE
+            dbutton : BUTTON_DOOR_OPTIONS &
+            lstate : BUTTON_LED_STATES
+        THEN
+            button_door_led(dbutton) := lstate ||
+            pending_door_blink_off := pending_door_blink_off - {dbutton} ||
+            door_blink_off_first := door_blink_off_first - {dbutton}
+        END;
+
+    clear_door_led_and_display(dbutton, ffloor, ddir) =
+        PRE
+            dbutton : BUTTON_DOOR_OPTIONS &
+            ffloor : FLOORS \/ {-1} &
+            ddir : PANEL_DIR_STATES
+        THEN
+            button_door_led(dbutton) := button_led_inactive ||
+            pending_door_blink_off := pending_door_blink_off - {dbutton} ||
+            door_blink_off_first := door_blink_off_first - {dbutton} ||
+            panel_curr_floor := ffloor ||
+            panel_curr_direction := ddir
+        END;
+
+    clear_floor_request_leds(ffloor) =
+        PRE
+            ffloor : FLOORS
+        THEN
+            floor_led(ffloor) := button_led_inactive ||
+            IF ffloor < MAX_FLOOR THEN
+                up_led(ffloor) := button_led_inactive
+            END ||
+            IF ffloor > MIN_FLOOR THEN
+                down_led(ffloor) := button_led_inactive
+            END ||
+            pending_floor_blink_off := pending_floor_blink_off - {ffloor} ||
+            pending_floor_blink_on := pending_floor_blink_on - {ffloor} ||
+            pending_dir_blink_off :=
+                pending_dir_blink_off - (({ffloor} * BUTTON_DIR_OPTIONS) /\ BUTTONS_IN_FLOORS) ||
+            floor_blink_off_first := floor_blink_off_first - {ffloor} ||
+            floor_blink_on_first := floor_blink_on_first - {ffloor} ||
+            dir_blink_off_first :=
+                dir_blink_off_first - (({ffloor} * BUTTON_DIR_OPTIONS) /\ BUTTONS_IN_FLOORS)
+        END;
+
+    blink_dir_led(ffloor, ddir) =
+        PRE
+            ffloor : FLOORS &
+            ddir : BUTTON_DIR_OPTIONS &
+            (ffloor, ddir) : BUTTONS_IN_FLOORS &
+            (ddir = button_dir_up => ffloor < MAX_FLOOR) &
+            (ddir = button_dir_down => ffloor > MIN_FLOOR)
+        THEN
+            IF ddir = button_dir_up THEN
+                up_led(ffloor) := button_led_blinking ||
+                pending_dir_blink_off := pending_dir_blink_off - {(ffloor |-> button_dir_up)} ||
+                dir_blink_off_first := dir_blink_off_first - {(ffloor |-> button_dir_up)}
+            ELSE
+                down_led(ffloor) := button_led_blinking ||
+                pending_dir_blink_off := pending_dir_blink_off - {(ffloor |-> button_dir_down)} ||
+                dir_blink_off_first := dir_blink_off_first - {(ffloor |-> button_dir_down)}
+            END
+        END;
+
+    blink_floor_led(ffloor) =
+        PRE
+            ffloor : FLOORS
+        THEN
+            floor_led(ffloor) := button_led_blinking ||
+            pending_floor_blink_off := pending_floor_blink_off - {ffloor} ||
+            pending_floor_blink_on := pending_floor_blink_on - {ffloor} ||
+            floor_blink_off_first := floor_blink_off_first - {ffloor} ||
+            floor_blink_on_first := floor_blink_on_first - {ffloor}
+        END;
+
+    blink_door_led(dbutton) =
+        PRE
+            dbutton : BUTTON_DOOR_OPTIONS
+        THEN
+            button_door_led(dbutton) := button_led_blinking
+        END;
+
+    all_leds_off =
+        BEGIN
+            floor_led := (1..3) * {button_led_inactive} ||
+            up_led := (1..2) * {button_led_inactive} ||
+            down_led := (2..3) * {button_led_inactive} ||
+            button_door_led := BUTTON_DOOR_OPTIONS * {button_led_inactive} ||
+            pending_floor_blink_off := {} ||
+            pending_floor_blink_on := {} ||
+            pending_dir_blink_off := {} ||
+            pending_door_blink_off := {} ||
+            floor_blink_off_first := {} ||
+            floor_blink_on_first := {} ||
+            dir_blink_off_first := {} ||
+            door_blink_off_first := {}
+        END;
+
+    enter_maintenance_display =
+        BEGIN
+            floor_led := (1..3) * {button_led_inactive} ||
+            up_led := (1..2) * {button_led_inactive} ||
+            down_led := (2..3) * {button_led_inactive} ||
+            floor_press := (1..3) * {button_released} ||
+            up_press := (1..2) * {button_released} ||
+            down_press := (2..3) * {button_released} ||
+            button_door_led := BUTTON_DOOR_OPTIONS * {button_led_inactive} ||
+            button_door_press := BUTTON_DOOR_OPTIONS * {button_released} ||
+            pending_floor_blink_off := {} ||
+            pending_floor_blink_on := {} ||
+            pending_dir_blink_off := {} ||
+            pending_door_blink_off := {} ||
+            floor_blink_off_first := {} ||
+            floor_blink_on_first := {} ||
+            dir_blink_off_first := {} ||
+            door_blink_off_first := {} ||
+            maintenance_indicator := TRUE
+        END;
+
+    exit_maintenance_display =
+        BEGIN
+            floor_led := (1..3) * {button_led_inactive} ||
+            up_led := (1..2) * {button_led_inactive} ||
+            down_led := (2..3) * {button_led_inactive} ||
+            floor_press := (1..3) * {button_released} ||
+            up_press := (1..2) * {button_released} ||
+            down_press := (2..3) * {button_released} ||
+            button_door_led := BUTTON_DOOR_OPTIONS * {button_led_inactive} ||
+            button_door_press := BUTTON_DOOR_OPTIONS * {button_released} ||
+            pending_floor_blink_off := {} ||
+            pending_floor_blink_on := {} ||
+            pending_dir_blink_off := {} ||
+            pending_door_blink_off := {} ||
+            floor_blink_off_first := {} ||
+            floor_blink_on_first := {} ||
+            dir_blink_off_first := {} ||
+            door_blink_off_first := {} ||
+            maintenance_indicator := FALSE
+        END;
+
+    clear_all_buttons =
+        BEGIN
+            up_press := (1..2) * {button_released} ||
+            down_press := (2..3) * {button_released} ||
+            floor_press := (1..3) * {button_released} ||
+            button_door_press := BUTTON_DOOR_OPTIONS * {button_released}
+        END;
+
+    release_floor_and_dir_buttons =
+        BEGIN
+            up_press := (1..2) * {button_released} ||
+            down_press := (2..3) * {button_released} ||
+            floor_press := (1..3) * {button_released}
+        END;
+
+    blink_floor_led_twice_and_switch_off(ffloor) =
+        PRE
+            ffloor : FLOORS
+        THEN
+            floor_led(ffloor) := button_led_blinking ||
+            pending_floor_blink_off := pending_floor_blink_off \/ {ffloor} ||
+            pending_floor_blink_on := pending_floor_blink_on - {ffloor} ||
+            floor_blink_off_first := floor_blink_off_first \/ {ffloor} ||
+            floor_blink_on_first := floor_blink_on_first - {ffloor}
+        END;
+
+    blink_floor_led_twice_and_keep_on(ffloor) =
+        PRE
+            ffloor : FLOORS
+        THEN
+            floor_led(ffloor) := button_led_blinking ||
+            pending_floor_blink_on := pending_floor_blink_on \/ {ffloor} ||
+            pending_floor_blink_off := pending_floor_blink_off - {ffloor} ||
+            floor_blink_on_first := floor_blink_on_first \/ {ffloor} ||
+            floor_blink_off_first := floor_blink_off_first - {ffloor}
+        END;
+
+    complete_floor_led_blink(ffloor) =
+        PRE
+            ffloor : FLOORS &
+            ffloor : pending_floor_blink_off
+        THEN
+            floor_led(ffloor) := button_led_inactive ||
+            pending_floor_blink_off := pending_floor_blink_off - {ffloor} ||
+            floor_blink_off_first := floor_blink_off_first - {ffloor}
+        END;
+
+    complete_floor_led_blink_and_keep_on(ffloor) =
+        PRE
+            ffloor : FLOORS &
+            ffloor : pending_floor_blink_on
+        THEN
+            floor_led(ffloor) := button_led_active ||
+            pending_floor_blink_on := pending_floor_blink_on - {ffloor} ||
+            floor_blink_on_first := floor_blink_on_first - {ffloor}
+        END;
+
+    complete_floor_blink_on_and_show_broken(ffloor) =
+        PRE
+            ffloor : pending_floor_blink_on
+        THEN
+            floor_led(ffloor) := button_led_active ||
+            pending_floor_blink_on := pending_floor_blink_on - {ffloor} ||
+            floor_blink_on_first := floor_blink_on_first - {ffloor} ||
+            panel_curr_direction := panel_dir_broken_elevator
+        END;
+
+    blink_dir_led_twice_and_switch_off(ffloor, ddir) =
+        PRE
+            ffloor : FLOORS &
+            ddir : BUTTON_DIR_OPTIONS &
+            (ffloor, ddir) : BUTTONS_IN_FLOORS &
+            (ddir = button_dir_up => ffloor < MAX_FLOOR) &
+            (ddir = button_dir_down => ffloor > MIN_FLOOR)
+        THEN
+            IF ddir = button_dir_up THEN
+                up_led(ffloor) := button_led_blinking ||
+                pending_dir_blink_off := pending_dir_blink_off \/ {(ffloor |-> button_dir_up)} ||
+                dir_blink_off_first := dir_blink_off_first \/ {(ffloor |-> button_dir_up)}
+            ELSE
+                down_led(ffloor) := button_led_blinking ||
+                pending_dir_blink_off := pending_dir_blink_off \/ {(ffloor |-> button_dir_down)} ||
+                dir_blink_off_first := dir_blink_off_first \/ {(ffloor |-> button_dir_down)}
+            END
+        END;
+
+    complete_dir_led_blink(ffloor, ddir) =
+        PRE
+            ffloor : FLOORS &
+            ddir : BUTTON_DIR_OPTIONS &
+            (ffloor, ddir) : BUTTONS_IN_FLOORS &
+            (ffloor, ddir) : pending_dir_blink_off &
+            (ddir = button_dir_up => ffloor < MAX_FLOOR) &
+            (ddir = button_dir_down => ffloor > MIN_FLOOR)
+        THEN
+            IF ddir = button_dir_up THEN
+                up_led(ffloor) := button_led_inactive ||
+                pending_dir_blink_off := pending_dir_blink_off - {(ffloor |-> button_dir_up)} ||
+                dir_blink_off_first := dir_blink_off_first - {(ffloor |-> button_dir_up)}
+            ELSE
+                down_led(ffloor) := button_led_inactive ||
+                pending_dir_blink_off := pending_dir_blink_off - {(ffloor |-> button_dir_down)} ||
+                dir_blink_off_first := dir_blink_off_first - {(ffloor |-> button_dir_down)}
+            END
+        END;
+
+    complete_pending_off =
+        BEGIN
+            floor_led :=
+                floor_led <+
+                %ff.(ff : (pending_floor_blink_off - floor_blink_off_first) | button_led_inactive) ||
+            up_led :=
+                up_led <+
+                %ff.(ff : {xx | xx : 1..2 &
+                                (xx |-> button_dir_up) : (pending_dir_blink_off - dir_blink_off_first)} |
+                        button_led_inactive) ||
+            down_led :=
+                down_led <+
+                %ff.(ff : {xx | xx : 2..3 &
+                                (xx |-> button_dir_down) : (pending_dir_blink_off - dir_blink_off_first)} |
+                        button_led_inactive) ||
+            pending_floor_blink_off := floor_blink_off_first ||
+            floor_blink_off_first := {} ||
+            pending_dir_blink_off := dir_blink_off_first ||
+            dir_blink_off_first := {} ||
+            button_door_led :=
+                button_door_led <+
+                %dd.(dd : (pending_door_blink_off - door_blink_off_first) | button_led_inactive) ||
+            pending_door_blink_off := door_blink_off_first ||
+            door_blink_off_first := {}
+        END;
+
+    step_floor_blink_on =
+        PRE
+            pending_floor_blink_on /= {}
+        THEN
+            floor_led :=
+                floor_led <+
+                %ff.(ff : (pending_floor_blink_on - floor_blink_on_first) | button_led_active) ||
+            pending_floor_blink_on := floor_blink_on_first ||
+            floor_blink_on_first := {}
+        END;
+
+    step_floor_blink_on_and_show_broken =
+        PRE
+            pending_floor_blink_on /= {}
+        THEN
+            floor_led :=
+                floor_led <+
+                %ff.(ff : (pending_floor_blink_on - floor_blink_on_first) | button_led_active) ||
+            pending_floor_blink_on := floor_blink_on_first ||
+            floor_blink_on_first := {} ||
+            panel_curr_direction := panel_dir_broken_elevator
+        END;
+
+    set_panel_floor(ffloor) =
+        PRE
+            ffloor : FLOORS \/ {-1}
+        THEN
+            panel_curr_floor := ffloor
+        END;
+
+    set_panel_direction(ddir) =
+        PRE
+            ddir : PANEL_DIR_STATES
+        THEN
+            panel_curr_direction := ddir
+        END;
+
+    update_panel_display(ffloor, ddir) =
+        PRE
+            ffloor : FLOORS \/ {-1} &
+            ddir : PANEL_DIR_STATES
+        THEN
+            panel_curr_floor := ffloor ||
+            panel_curr_direction := ddir
+        END;
+
+    show_panel_broken =
+        BEGIN
+            panel_curr_direction := panel_dir_broken_elevator
+        END;
+
+    clear_panel_broken =
+        BEGIN
+            panel_curr_direction := panel_dir_inactive
+        END;
+
+    change_excess_weight(on_off) =
+        PRE
+            on_off : BOOL
+        THEN
+            excess_weight_indicator := on_off
+        END;
+
+    change_maintenance_indicator(on_off) =
+        PRE
+            on_off : BOOL
+        THEN
+            maintenance_indicator := on_off
+        END;
+
+    res <-- get_panel_floor =
+        BEGIN
+            res := panel_curr_floor
+        END;
+
+    res <-- get_panel_direction =
+        BEGIN
+            res := panel_curr_direction
+        END;
+
+    res <-- is_panel_broken =
+        BEGIN
+            res := bool(panel_curr_direction = panel_dir_broken_elevator)
+        END;
+
+    res <-- is_excess_weight_on =
+        BEGIN
+            res := excess_weight_indicator
+        END;
+
+    res <-- is_dir_button_pressed(ffloor, ddir) =
+        PRE
+            ffloor : FLOORS &
+            ddir : BUTTON_DIR_OPTIONS &
+            (ffloor, ddir) : BUTTONS_IN_FLOORS &
+            (ddir = button_dir_up => ffloor < MAX_FLOOR) &
+            (ddir = button_dir_down => ffloor > MIN_FLOOR)
+        THEN
+            IF ddir = button_dir_up THEN
+                res := bool(up_press(ffloor) = button_press)
+            ELSE
+                res := bool(down_press(ffloor) = button_press)
+            END
+        END;
+
+    res <-- is_floor_button_pressed(ffloor) =
+        PRE
+            ffloor : FLOORS
+        THEN
+            res := bool(floor_press(ffloor) = button_press)
+        END;
+
+    res <-- is_door_button_pressed(dbutton) =
+        PRE
+            dbutton : BUTTON_DOOR_OPTIONS
+        THEN
+            res := bool(button_door_press(dbutton) = button_press)
+        END;
+
+    res <-- get_dir_led(ffloor, ddir) =
+        PRE
+            ffloor : FLOORS &
+            ddir : BUTTON_DIR_OPTIONS &
+            (ffloor, ddir) : BUTTONS_IN_FLOORS &
+            (ddir = button_dir_up => ffloor < MAX_FLOOR) &
+            (ddir = button_dir_down => ffloor > MIN_FLOOR)
+        THEN
+            IF ddir = button_dir_up THEN
+                res := up_led(ffloor)
+            ELSE
+                res := down_led(ffloor)
+            END
+        END;
+
+    res <-- get_floor_led(ffloor) =
+        PRE
+            ffloor : FLOORS
+        THEN
+            res := floor_led(ffloor)
+        END;
+
+    res <-- get_door_led(dbutton) =
+        PRE
+            dbutton : BUTTON_DOOR_OPTIONS
+        THEN
+            res := button_door_led(dbutton)
+        END;
+
+    res <-- are_all_leds_inactive =
+        BEGIN
+            res := bool(
+                floor_led = (1..3) * {button_led_inactive} &
+                up_led = (1..2) * {button_led_inactive} &
+                down_led = (2..3) * {button_led_inactive} &
+                button_door_led = BUTTON_DOOR_OPTIONS * {button_led_inactive}
+            )
+        END
+
+END
