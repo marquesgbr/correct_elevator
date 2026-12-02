@@ -273,159 +273,240 @@ OPERATIONS
 
     all_leds_off =
         BEGIN
-            floor_led(1) := button_led_inactive;
-            floor_led(2) := button_led_inactive;
-            floor_led(3) := button_led_inactive;
-            up_led(1) := button_led_inactive;
-            up_led(2) := button_led_inactive;
-            down_led(2) := button_led_inactive;
-            down_led(3) := button_led_inactive;
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 3 DO
+                    floor_led(ii) := button_led_inactive;
+                    pending_floor_off(ii) := FALSE;
+                    pending_floor_on(ii) := FALSE;
+                    floor_off_first(ii) := FALSE;
+                    floor_on_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..4
+                VARIANT
+                    4 - ii
+                END
+            END;
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 2 DO
+                    up_led(ii) := button_led_inactive;
+                    pending_up_off(ii) := FALSE;
+                    dir_up_off_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..3
+                VARIANT
+                    3 - ii
+                END
+            END;
+            VAR ii IN
+                ii := 2;
+                WHILE ii <= 3 DO
+                    down_led(ii) := button_led_inactive;
+                    pending_down_off(ii) := FALSE;
+                    dir_down_off_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 2..4
+                VARIANT
+                    4 - ii
+                END
+            END;
             door_open_led := button_led_inactive;
             door_close_led := button_led_inactive;
-            pending_floor_off(1) := FALSE;
-            pending_floor_off(2) := FALSE;
-            pending_floor_off(3) := FALSE;
-            pending_floor_on(1) := FALSE;
-            pending_floor_on(2) := FALSE;
-            pending_floor_on(3) := FALSE;
-            pending_up_off(1) := FALSE;
-            pending_up_off(2) := FALSE;
-            pending_down_off(2) := FALSE;
-            pending_down_off(3) := FALSE;
             pending_door_open_off := FALSE;
             pending_door_close_off := FALSE;
-            floor_off_first(1) := FALSE;
-            floor_off_first(2) := FALSE;
-            floor_off_first(3) := FALSE;
-            floor_on_first(1) := FALSE;
-            floor_on_first(2) := FALSE;
-            floor_on_first(3) := FALSE;
-            dir_up_off_first(1) := FALSE;
-            dir_up_off_first(2) := FALSE;
-            dir_down_off_first(2) := FALSE;
-            dir_down_off_first(3) := FALSE;
             door_open_off_first := FALSE;
             door_close_off_first := FALSE
         END;
-
     enter_maintenance_display =
         BEGIN
-            floor_led(1) := button_led_inactive;
-            floor_led(2) := button_led_inactive;
-            floor_led(3) := button_led_inactive;
-            up_led(1) := button_led_inactive;
-            up_led(2) := button_led_inactive;
-            down_led(2) := button_led_inactive;
-            down_led(3) := button_led_inactive;
-            floor_press(1) := button_released;
-            floor_press(2) := button_released;
-            floor_press(3) := button_released;
-            up_press(1) := button_released;
-            up_press(2) := button_released;
-            down_press(2) := button_released;
-            down_press(3) := button_released;
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 3 DO
+                    floor_led(ii) := button_led_inactive;
+                    floor_press(ii) := button_released;
+                    pending_floor_off(ii) := FALSE;
+                    pending_floor_on(ii) := FALSE;
+                    floor_off_first(ii) := FALSE;
+                    floor_on_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..4
+                VARIANT
+                    4 - ii
+                END
+            END;
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 2 DO
+                    up_led(ii) := button_led_inactive;
+                    up_press(ii) := button_released;
+                    pending_up_off(ii) := FALSE;
+                    dir_up_off_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..3
+                VARIANT
+                    3 - ii
+                END
+            END;
+            VAR ii IN
+                ii := 2;
+                WHILE ii <= 3 DO
+                    down_led(ii) := button_led_inactive;
+                    down_press(ii) := button_released;
+                    pending_down_off(ii) := FALSE;
+                    dir_down_off_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 2..4
+                VARIANT
+                    4 - ii
+                END
+            END;
             door_open_led := button_led_inactive;
             door_close_led := button_led_inactive;
             door_open_press := button_released;
             door_close_press := button_released;
-            pending_floor_off(1) := FALSE;
-            pending_floor_off(2) := FALSE;
-            pending_floor_off(3) := FALSE;
-            pending_floor_on(1) := FALSE;
-            pending_floor_on(2) := FALSE;
-            pending_floor_on(3) := FALSE;
-            pending_up_off(1) := FALSE;
-            pending_up_off(2) := FALSE;
-            pending_down_off(2) := FALSE;
-            pending_down_off(3) := FALSE;
             pending_door_open_off := FALSE;
             pending_door_close_off := FALSE;
-            floor_off_first(1) := FALSE;
-            floor_off_first(2) := FALSE;
-            floor_off_first(3) := FALSE;
-            floor_on_first(1) := FALSE;
-            floor_on_first(2) := FALSE;
-            floor_on_first(3) := FALSE;
-            dir_up_off_first(1) := FALSE;
-            dir_up_off_first(2) := FALSE;
-            dir_down_off_first(2) := FALSE;
-            dir_down_off_first(3) := FALSE;
             door_open_off_first := FALSE;
             door_close_off_first := FALSE;
             maintenance_indicator := TRUE
         END;
-
     exit_maintenance_display =
         BEGIN
-            floor_led(1) := button_led_inactive;
-            floor_led(2) := button_led_inactive;
-            floor_led(3) := button_led_inactive;
-            up_led(1) := button_led_inactive;
-            up_led(2) := button_led_inactive;
-            down_led(2) := button_led_inactive;
-            down_led(3) := button_led_inactive;
-            floor_press(1) := button_released;
-            floor_press(2) := button_released;
-            floor_press(3) := button_released;
-            up_press(1) := button_released;
-            up_press(2) := button_released;
-            down_press(2) := button_released;
-            down_press(3) := button_released;
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 3 DO
+                    floor_led(ii) := button_led_inactive;
+                    floor_press(ii) := button_released;
+                    pending_floor_off(ii) := FALSE;
+                    pending_floor_on(ii) := FALSE;
+                    floor_off_first(ii) := FALSE;
+                    floor_on_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..4
+                VARIANT
+                    4 - ii
+                END
+            END;
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 2 DO
+                    up_led(ii) := button_led_inactive;
+                    up_press(ii) := button_released;
+                    pending_up_off(ii) := FALSE;
+                    dir_up_off_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..3
+                VARIANT
+                    3 - ii
+                END
+            END;
+            VAR ii IN
+                ii := 2;
+                WHILE ii <= 3 DO
+                    down_led(ii) := button_led_inactive;
+                    down_press(ii) := button_released;
+                    pending_down_off(ii) := FALSE;
+                    dir_down_off_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 2..4
+                VARIANT
+                    4 - ii
+                END
+            END;
             door_open_led := button_led_inactive;
             door_close_led := button_led_inactive;
             door_open_press := button_released;
             door_close_press := button_released;
-            pending_floor_off(1) := FALSE;
-            pending_floor_off(2) := FALSE;
-            pending_floor_off(3) := FALSE;
-            pending_floor_on(1) := FALSE;
-            pending_floor_on(2) := FALSE;
-            pending_floor_on(3) := FALSE;
-            pending_up_off(1) := FALSE;
-            pending_up_off(2) := FALSE;
-            pending_down_off(2) := FALSE;
-            pending_down_off(3) := FALSE;
             pending_door_open_off := FALSE;
             pending_door_close_off := FALSE;
-            floor_off_first(1) := FALSE;
-            floor_off_first(2) := FALSE;
-            floor_off_first(3) := FALSE;
-            floor_on_first(1) := FALSE;
-            floor_on_first(2) := FALSE;
-            floor_on_first(3) := FALSE;
-            dir_up_off_first(1) := FALSE;
-            dir_up_off_first(2) := FALSE;
-            dir_down_off_first(2) := FALSE;
-            dir_down_off_first(3) := FALSE;
             door_open_off_first := FALSE;
             door_close_off_first := FALSE;
             maintenance_indicator := FALSE
         END;
-
     clear_all_buttons =
         BEGIN
-            floor_press(1) := button_released;
-            floor_press(2) := button_released;
-            floor_press(3) := button_released;
-            up_press(1) := button_released;
-            up_press(2) := button_released;
-            down_press(2) := button_released;
-            down_press(3) := button_released;
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 3 DO
+                    floor_press(ii) := button_released;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..4
+                VARIANT
+                    4 - ii
+                END
+            END;
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 2 DO
+                    up_press(ii) := button_released;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..3
+                VARIANT
+                    3 - ii
+                END
+            END;
+            VAR ii IN
+                ii := 2;
+                WHILE ii <= 3 DO
+                    down_press(ii) := button_released;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 2..4
+                VARIANT
+                    4 - ii
+                END
+            END;
             door_open_press := button_released;
             door_close_press := button_released
         END;
-
     release_floor_and_dir_buttons =
         BEGIN
-            floor_press(1) := button_released;
-            floor_press(2) := button_released;
-            floor_press(3) := button_released;
-            up_press(1) := button_released;
-            up_press(2) := button_released;
-            down_press(2) := button_released;
-            down_press(3) := button_released
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 3 DO
+                    floor_press(ii) := button_released;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..4
+                VARIANT
+                    4 - ii
+                END
+            END;
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 2 DO
+                    up_press(ii) := button_released;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..3
+                VARIANT
+                    3 - ii
+                END
+            END;
+            VAR ii IN
+                ii := 2;
+                WHILE ii <= 3 DO
+                    down_press(ii) := button_released;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 2..4
+                VARIANT
+                    4 - ii
+                END
+            END
         END;
-
     blink_floor_led_twice_and_switch_off(ffloor) =
     BEGIN
             floor_led(ffloor) := button_led_blinking ;
@@ -494,53 +575,91 @@ OPERATIONS
 
     complete_pending_off =
         BEGIN
-            VAR v1, v2 IN
-                v1 := pending_floor_off(1);
-                v2 := floor_off_first(1);
-                IF v1 = TRUE & v2 = FALSE THEN
-                    floor_led(1) := button_led_inactive
+            VAR ii, v1, v2 IN
+                ii := 1;
+                v1 := FALSE;
+                v2 := FALSE;
+                WHILE ii <= 3 DO
+                    v1 := pending_floor_off(ii);
+                    v2 := floor_off_first(ii);
+                    IF v1 = TRUE & v2 = FALSE THEN
+                        floor_led(ii) := button_led_inactive
+                    END;
+                    pending_floor_off(ii) := v2;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..4
+                VARIANT
+                    4 - ii
                 END
             END;
-            VAR v1, v2 IN
-                v1 := pending_floor_off(2);
-                v2 := floor_off_first(2);
-                IF v1 = TRUE & v2 = FALSE THEN
-                    floor_led(2) := button_led_inactive
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 3 DO
+                    floor_off_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..4
+                VARIANT
+                    4 - ii
                 END
             END;
-            VAR v1, v2 IN
-                v1 := pending_floor_off(3);
-                v2 := floor_off_first(3);
-                IF v1 = TRUE & v2 = FALSE THEN
-                    floor_led(3) := button_led_inactive
+            VAR ii, v1, v2 IN
+                ii := 1;
+                v1 := FALSE;
+                v2 := FALSE;
+                WHILE ii <= 2 DO
+                    v1 := pending_up_off(ii);
+                    v2 := dir_up_off_first(ii);
+                    IF v1 = TRUE & v2 = FALSE THEN
+                        up_led(ii) := button_led_inactive
+                    END;
+                    pending_up_off(ii) := v2;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..3
+                VARIANT
+                    3 - ii
                 END
             END;
-            VAR v1, v2 IN
-                v1 := pending_up_off(1);
-                v2 := dir_up_off_first(1);
-                IF v1 = TRUE & v2 = FALSE THEN
-                    up_led(1) := button_led_inactive
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 2 DO
+                    dir_up_off_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..3
+                VARIANT
+                    3 - ii
                 END
             END;
-            VAR v1, v2 IN
-                v1 := pending_up_off(2);
-                v2 := dir_up_off_first(2);
-                IF v1 = TRUE & v2 = FALSE THEN
-                    up_led(2) := button_led_inactive
+            VAR ii, v1, v2 IN
+                ii := 2;
+                v1 := FALSE;
+                v2 := FALSE;
+                WHILE ii <= 3 DO
+                    v1 := pending_down_off(ii);
+                    v2 := dir_down_off_first(ii);
+                    IF v1 = TRUE & v2 = FALSE THEN
+                        down_led(ii) := button_led_inactive
+                    END;
+                    pending_down_off(ii) := v2;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 2..4
+                VARIANT
+                    4 - ii
                 END
             END;
-            VAR v1, v2 IN
-                v1 := pending_down_off(2);
-                v2 := dir_down_off_first(2);
-                IF v1 = TRUE & v2 = FALSE THEN
-                    down_led(2) := button_led_inactive
-                END
-            END;
-            VAR v1, v2 IN
-                v1 := pending_down_off(3);
-                v2 := dir_down_off_first(3);
-                IF v1 = TRUE & v2 = FALSE THEN
-                    down_led(3) := button_led_inactive
+            VAR ii IN
+                ii := 2;
+                WHILE ii <= 3 DO
+                    dir_down_off_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 2..4
+                VARIANT
+                    4 - ii
                 END
             END;
             IF pending_door_open_off = TRUE & door_open_off_first = FALSE THEN
@@ -549,110 +668,76 @@ OPERATIONS
             IF pending_door_close_off = TRUE & door_close_off_first = FALSE THEN
                 door_close_led := button_led_inactive
             END;
-            VAR v1 IN
-                v1 := floor_off_first(1);
-                pending_floor_off(1) := v1
-            END;
-            VAR v1 IN
-                v1 := floor_off_first(2);
-                pending_floor_off(2) := v1
-            END;
-            VAR v1 IN
-                v1 := floor_off_first(3);
-                pending_floor_off(3) := v1
-            END;
-            VAR v1 IN
-                v1 := dir_up_off_first(1);
-                pending_up_off(1) := v1
-            END;
-            VAR v1 IN
-                v1 := dir_up_off_first(2);
-                pending_up_off(2) := v1
-            END;
-            VAR v1 IN
-                v1 := dir_down_off_first(2);
-                pending_down_off(2) := v1
-            END;
-            VAR v1 IN
-                v1 := dir_down_off_first(3);
-                pending_down_off(3) := v1
-            END;
             pending_door_open_off := door_open_off_first;
             pending_door_close_off := door_close_off_first;
-            floor_off_first(1) := FALSE;
-            floor_off_first(2) := FALSE;
-            floor_off_first(3) := FALSE;
-            dir_up_off_first(1) := FALSE;
-            dir_up_off_first(2) := FALSE;
-            dir_down_off_first(2) := FALSE;
-            dir_down_off_first(3) := FALSE;
             door_open_off_first := FALSE;
             door_close_off_first := FALSE
         END;
-
     step_floor_blink_on =
         BEGIN
-            VAR v1, v2 IN
-                v1 := pending_floor_on(1);
-                v2 := floor_on_first(1);
-                IF v1 = TRUE & v2 = FALSE THEN
-                    floor_led(1) := button_led_active
-                END;
-                pending_floor_on(1) := v2
+            VAR ii, v1, v2 IN
+                ii := 1;
+                v1 := FALSE;
+                v2 := FALSE;
+                WHILE ii <= 3 DO
+                    v1 := pending_floor_on(ii);
+                    v2 := floor_on_first(ii);
+                    IF v1 = TRUE & v2 = FALSE THEN
+                        floor_led(ii) := button_led_active
+                    END;
+                    pending_floor_on(ii) := v2;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..4
+                VARIANT
+                    4 - ii
+                END
             END;
-            VAR v1, v2 IN
-                v1 := pending_floor_on(2);
-                v2 := floor_on_first(2);
-                IF v1 = TRUE & v2 = FALSE THEN
-                    floor_led(2) := button_led_active
-                END;
-                pending_floor_on(2) := v2
-            END;
-            VAR v1, v2 IN
-                v1 := pending_floor_on(3);
-                v2 := floor_on_first(3);
-                IF v1 = TRUE & v2 = FALSE THEN
-                    floor_led(3) := button_led_active
-                END;
-                pending_floor_on(3) := v2
-            END;
-            floor_on_first(1) := FALSE;
-            floor_on_first(2) := FALSE;
-            floor_on_first(3) := FALSE
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 3 DO
+                    floor_on_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..4
+                VARIANT
+                    4 - ii
+                END
+            END
         END;
-
     step_floor_blink_on_and_show_broken =
         BEGIN
-            VAR v1, v2 IN
-                v1 := pending_floor_on(1);
-                v2 := floor_on_first(1);
-                IF v1 = TRUE & v2 = FALSE THEN
-                    floor_led(1) := button_led_active
-                END;
-                pending_floor_on(1) := v2
+            VAR ii, v1, v2 IN
+                ii := 1;
+                v1 := FALSE;
+                v2 := FALSE;
+                WHILE ii <= 3 DO
+                    v1 := pending_floor_on(ii);
+                    v2 := floor_on_first(ii);
+                    IF v1 = TRUE & v2 = FALSE THEN
+                        floor_led(ii) := button_led_active
+                    END;
+                    pending_floor_on(ii) := v2;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..4
+                VARIANT
+                    4 - ii
+                END
             END;
-            VAR v1, v2 IN
-                v1 := pending_floor_on(2);
-                v2 := floor_on_first(2);
-                IF v1 = TRUE & v2 = FALSE THEN
-                    floor_led(2) := button_led_active
-                END;
-                pending_floor_on(2) := v2
+            VAR ii IN
+                ii := 1;
+                WHILE ii <= 3 DO
+                    floor_on_first(ii) := FALSE;
+                    ii := ii + 1
+                INVARIANT
+                    ii : 1..4
+                VARIANT
+                    4 - ii
+                END
             END;
-            VAR v1, v2 IN
-                v1 := pending_floor_on(3);
-                v2 := floor_on_first(3);
-                IF v1 = TRUE & v2 = FALSE THEN
-                    floor_led(3) := button_led_active
-                END;
-                pending_floor_on(3) := v2
-            END;
-            floor_on_first(1) := FALSE;
-            floor_on_first(2) := FALSE;
-            floor_on_first(3) := FALSE;
             panel_curr_direction := panel_dir_broken_elevator
         END;
-
     set_panel_floor(ffloor) =
     BEGIN
             panel_floor := ffloor
