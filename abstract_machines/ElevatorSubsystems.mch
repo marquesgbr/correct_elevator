@@ -216,10 +216,8 @@ OPERATIONS
                 sub_cabin_broken := TRUE
             END
         END ||
-        IF sub_pending_floor_blink_on /= {} THEN
-            sub_pending_floor_blink_on := sub_floor_blink_on_first ||
-            sub_floor_blink_on_first := {}
-        END
+        sub_pending_floor_blink_on := sub_floor_blink_on_first ||
+        sub_floor_blink_on_first := {}
     END;
 
     sub_advance_broken_time =
