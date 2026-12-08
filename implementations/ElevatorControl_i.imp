@@ -83,19 +83,19 @@ LOCAL_OPERATIONS
     scan_floor_unprocessed =
     BEGIN
         floor_unproc_i := floor_unproc_i <+
-            %ff.(ff : {xx | xx : FLOORS & sub_button_floor_timer(xx) >= BUTTON_HOLD_LIMIT} | TRUE)
+            %ff.(ff : {xx | xx : FLOORS & sub_button_floor_timer(xx) >= SUB_BUTTON_HOLD_LIMIT} | TRUE)
     END;
 
     scan_up_unprocessed =
     BEGIN
         dir_unproc_up_i := dir_unproc_up_i <+
-            %ff.(ff : {xx | xx : MIN_FLOOR..(MAX_FLOOR - 1) & sub_dir_timer_up(xx) >= BUTTON_HOLD_LIMIT} | TRUE)
+            %ff.(ff : {xx | xx : MIN_FLOOR..(MAX_FLOOR - 1) & sub_dir_timer_up(xx) >= SUB_BUTTON_HOLD_LIMIT} | TRUE)
     END;
 
     scan_down_unprocessed =
     BEGIN
         dir_unproc_down_i := dir_unproc_down_i <+
-            %ff.(ff : {xx | xx : (MIN_FLOOR + 1)..MAX_FLOOR & sub_dir_timer_down(xx) >= BUTTON_HOLD_LIMIT} | TRUE)
+            %ff.(ff : {xx | xx : (MIN_FLOOR + 1)..MAX_FLOOR & sub_dir_timer_down(xx) >= SUB_BUTTON_HOLD_LIMIT} | TRUE)
     END;
 
     clear_all_unprocessed =
@@ -113,7 +113,7 @@ OPERATIONS
         tmr := 0 ;
         WHILE ii <= MAX_FLOOR DO
             tmr <-- sub_get_button_floor_timer(ii) ;
-            IF tmr >= BUTTON_HOLD_LIMIT THEN
+            IF tmr >= SUB_BUTTON_HOLD_LIMIT THEN
                 floor_unproc_i(ii) := TRUE
             END ;
             ii := ii + 1
@@ -125,7 +125,7 @@ OPERATIONS
             floor_unproc_i : (0..MAX_FLOOR) --> BOOL &
             !(ff).(ff : MIN_FLOOR..(ii - 1) =>
                 ((floor_unproc_i(ff) = TRUE) <=>
-                 (ff : floor_button_unprocessed or sub_button_floor_timer(ff) >= BUTTON_HOLD_LIMIT))) &
+                 (ff : floor_button_unprocessed or sub_button_floor_timer(ff) >= SUB_BUTTON_HOLD_LIMIT))) &
             !(ff).(ff : ii..MAX_FLOOR =>
                 ((floor_unproc_i(ff) = TRUE) <=> (ff : floor_button_unprocessed)))
         VARIANT
@@ -139,7 +139,7 @@ OPERATIONS
         tmr := 0 ;
         WHILE ii < MAX_FLOOR DO
             tmr <-- sub_get_button_dir_timer(ii, button_dir_up) ;
-            IF tmr >= BUTTON_HOLD_LIMIT THEN
+            IF tmr >= SUB_BUTTON_HOLD_LIMIT THEN
                 dir_unproc_up_i(ii) := TRUE
             END ;
             ii := ii + 1
@@ -152,7 +152,7 @@ OPERATIONS
             !(ff).(ff : MIN_FLOOR..(ii - 1) =>
                 ((dir_unproc_up_i(ff) = TRUE) <=>
                  ((ff |-> button_dir_up) : dir_button_unprocessed or
-                  sub_dir_timer_up(ff) >= BUTTON_HOLD_LIMIT))) &
+                  sub_dir_timer_up(ff) >= SUB_BUTTON_HOLD_LIMIT))) &
             !(ff).(ff : ii..(MAX_FLOOR - 1) =>
                 ((dir_unproc_up_i(ff) = TRUE) <=>
                  ((ff |-> button_dir_up) : dir_button_unprocessed)))
@@ -167,7 +167,7 @@ OPERATIONS
         tmr := 0 ;
         WHILE ii <= MAX_FLOOR DO
             tmr <-- sub_get_button_dir_timer(ii, button_dir_down) ;
-            IF tmr >= BUTTON_HOLD_LIMIT THEN
+            IF tmr >= SUB_BUTTON_HOLD_LIMIT THEN
                 dir_unproc_down_i(ii) := TRUE
             END ;
             ii := ii + 1
@@ -180,7 +180,7 @@ OPERATIONS
             !(ff).(ff : (MIN_FLOOR + 1)..(ii - 1) =>
                 ((dir_unproc_down_i(ff) = TRUE) <=>
                  ((ff |-> button_dir_down) : dir_button_unprocessed or
-                  sub_dir_timer_down(ff) >= BUTTON_HOLD_LIMIT))) &
+                  sub_dir_timer_down(ff) >= SUB_BUTTON_HOLD_LIMIT))) &
             !(ff).(ff : ii..MAX_FLOOR =>
                 ((dir_unproc_down_i(ff) = TRUE) <=>
                  ((ff |-> button_dir_down) : dir_button_unprocessed)))
