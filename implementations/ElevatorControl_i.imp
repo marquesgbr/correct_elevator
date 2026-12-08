@@ -1,0 +1,381 @@
+/* ElevatorControl_i
+ *
+ * Implements ElevatorControl over the flat ElevatorSubsystems facade.
+ */
+IMPLEMENTATION
+    ElevatorControl_i
+
+REFINES
+    ElevatorControl
+
+SEES
+    ElevatorContext
+
+IMPORTS
+    ElevatorSubsystems
+
+VALUES
+    NO_REQUEST = 0;
+    BUTTON_HOLD_LIMIT = 3;
+    DOOR_OPEN_LIMIT = 120
+
+CONCRETE_VARIABLES
+    door_state_changed_i,
+    floor_unproc_i,
+    dir_unproc_up_i,
+    dir_unproc_down_i
+
+INVARIANT
+    door_state_changed_i : BOOL &
+    floor_unproc_i : (0..MAX_FLOOR) --> BOOL &
+    dir_unproc_up_i : (0..MAX_FLOOR) --> BOOL &
+    dir_unproc_down_i : (0..MAX_FLOOR) --> BOOL &
+
+    door_state_changed_i = door_state_changed &
+    !(ff).(ff : FLOORS =>
+        ((floor_unproc_i(ff) = TRUE) <=> (ff : floor_button_unprocessed))) &
+    !(ff).(ff : MIN_FLOOR..(MAX_FLOOR - 1) =>
+        ((dir_unproc_up_i(ff) = TRUE) <=> ((ff |-> button_dir_up) : dir_button_unprocessed))) &
+    !(ff).(ff : (MIN_FLOOR + 1)..MAX_FLOOR =>
+        ((dir_unproc_down_i(ff) = TRUE) <=> ((ff |-> button_dir_down) : dir_button_unprocessed))) &
+
+    sub_curr_floor = curr_floor &
+    ((curr_state = rest) <=> (sub_curr_state = 0)) &
+    ((curr_state = moving_up) <=> (sub_curr_state = 1)) &
+    ((curr_state = moving_down) <=> (sub_curr_state = 2)) &
+    sub_curr_weight = curr_weight &
+    sub_exceeds_capacity = exceeds_capacity &
+    sub_key_inserted = key_inserted &
+    sub_maintenance_mode = maintenance_mode &
+    sub_door_open = bool(door_state = door_open) &
+    sub_cabin_broken = cabin_broken &
+    sub_door_open_timer = door_open_timer &
+    sub_button_floor_timer = button_floor_timer &
+    !(ff).(ff : MIN_FLOOR..(MAX_FLOOR - 1) =>
+        sub_dir_timer_up(ff) = button_dir_timer(ff, button_dir_up)) &
+    !(ff).(ff : (MIN_FLOOR + 1)..MAX_FLOOR =>
+        sub_dir_timer_down(ff) = button_dir_timer(ff, button_dir_down)) &
+    sub_internal_requests = internal_requests &
+    sub_up_requests = up_requests &
+    sub_down_requests = down_requests &
+    sub_active_request = curr_active_request &
+    sub_sweep_up = bool(sweep_direction = up) &
+    sub_stop_at_next = stop_at_next_floor_requested &
+    !(ff).(ff : FLOORS =>
+        ((ff : sub_floor_pressed) <=> (button_floor_press(ff) = button_press))) &
+    !(ff).(ff : MIN_FLOOR..(MAX_FLOOR - 1) =>
+        ((ff : sub_dir_up_pressed) <=> (button_dir_press(ff, button_dir_up) = button_press))) &
+    !(ff).(ff : (MIN_FLOOR + 1)..MAX_FLOOR =>
+        ((ff : sub_dir_down_pressed) <=> (button_dir_press(ff, button_dir_down) = button_press))) &
+    sub_pending_floor_blink_on = pending_floor_blink_on &
+    sub_floor_blink_on_first = floor_blink_on_first
+
+INITIALISATION
+    door_state_changed_i := FALSE ;
+    floor_unproc_i := (0..MAX_FLOOR) * {FALSE} ;
+    dir_unproc_up_i := (0..MAX_FLOOR) * {FALSE} ;
+    dir_unproc_down_i := (0..MAX_FLOOR) * {FALSE}
+
+OPERATIONS
+
+    refresh_display =
+    BEGIN
+        sub_refresh_display
+    END;
+
+    advance_time =
+    VAR ii, tmr IN
+        door_state_changed_i := FALSE ;
+        ii := MIN_FLOOR ;
+        WHILE ii <= MAX_FLOOR DO
+            tmr <-- sub_get_button_floor_timer(ii) ;
+            IF tmr >= BUTTON_HOLD_LIMIT THEN
+                floor_unproc_i(ii) := TRUE
+            END ;
+            ii := ii + 1
+        INVARIANT
+            ii : INT &
+            MIN_FLOOR <= ii &
+            ii <= MAX_FLOOR + 1 &
+            floor_unproc_i : (0..MAX_FLOOR) --> BOOL &
+            !(ff).(ff : MIN_FLOOR..(ii - 1) =>
+                ((floor_unproc_i(ff) = TRUE) <=>
+                 (ff : floor_button_unprocessed or sub_button_floor_timer(ff) >= BUTTON_HOLD_LIMIT))) &
+            !(ff).(ff : ii..MAX_FLOOR =>
+                ((floor_unproc_i(ff) = TRUE) <=> (ff : floor_button_unprocessed)))
+        VARIANT
+            MAX_FLOOR + 1 - ii
+        END ;
+        ii := MIN_FLOOR ;
+        WHILE ii < MAX_FLOOR DO
+            tmr <-- sub_get_button_dir_timer(ii, button_dir_up) ;
+            IF tmr >= BUTTON_HOLD_LIMIT THEN
+                dir_unproc_up_i(ii) := TRUE
+            END ;
+            ii := ii + 1
+        INVARIANT
+            ii : INT &
+            MIN_FLOOR <= ii &
+            ii <= MAX_FLOOR &
+            dir_unproc_up_i : (0..MAX_FLOOR) --> BOOL &
+            !(ff).(ff : MIN_FLOOR..(ii - 1) =>
+                ((dir_unproc_up_i(ff) = TRUE) <=>
+                 ((ff |-> button_dir_up) : dir_button_unprocessed or
+                  sub_dir_timer_up(ff) >= BUTTON_HOLD_LIMIT))) &
+            !(ff).(ff : ii..(MAX_FLOOR - 1) =>
+                ((dir_unproc_up_i(ff) = TRUE) <=>
+                 ((ff |-> button_dir_up) : dir_button_unprocessed)))
+        VARIANT
+            MAX_FLOOR - ii
+        END ;
+        ii := MIN_FLOOR + 1 ;
+        WHILE ii <= MAX_FLOOR DO
+            tmr <-- sub_get_button_dir_timer(ii, button_dir_down) ;
+            IF tmr >= BUTTON_HOLD_LIMIT THEN
+                dir_unproc_down_i(ii) := TRUE
+            END ;
+            ii := ii + 1
+        INVARIANT
+            ii : INT &
+            MIN_FLOOR + 1 <= ii &
+            ii <= MAX_FLOOR + 1 &
+            dir_unproc_down_i : (0..MAX_FLOOR) --> BOOL &
+            !(ff).(ff : (MIN_FLOOR + 1)..(ii - 1) =>
+                ((dir_unproc_down_i(ff) = TRUE) <=>
+                 ((ff |-> button_dir_down) : dir_button_unprocessed or
+                  sub_dir_timer_down(ff) >= BUTTON_HOLD_LIMIT))) &
+            !(ff).(ff : ii..MAX_FLOOR =>
+                ((dir_unproc_down_i(ff) = TRUE) <=>
+                 ((ff |-> button_dir_down) : dir_button_unprocessed)))
+        VARIANT
+            MAX_FLOOR + 1 - ii
+        END ;
+        sub_advance_time_step
+    END;
+
+    advance_broken_time =
+    BEGIN
+        sub_advance_broken_time
+    END;
+
+    select_request =
+    BEGIN
+        sub_select_request
+    END;
+
+    start_travel =
+    BEGIN
+        sub_start_travel
+    END;
+
+    move_travel =
+    BEGIN
+        sub_move_travel
+    END;
+
+    stop_at_target =
+    BEGIN
+        sub_stop_at_target
+    END;
+
+    serve_target =
+    BEGIN
+        sub_serve_target
+    END;
+
+    advance_to_cancellation_stop =
+    BEGIN
+        sub_advance_to_cancellation_stop
+    END;
+
+    add_passenger_weight(ww) =
+    BEGIN
+        sub_add_weight(ww)
+    END;
+
+    remove_passenger_weight(ww) =
+    BEGIN
+        sub_remove_weight(ww)
+    END;
+
+    zero_weight =
+    BEGIN
+        sub_zero_weight
+    END;
+
+    insert_key_event =
+    BEGIN
+        sub_insert_key
+    END;
+
+    start_maintenance =
+    VAR ii IN
+        sub_start_maintenance ;
+        ii := MIN_FLOOR ;
+        WHILE ii <= MAX_FLOOR DO
+            floor_unproc_i(ii) := FALSE ;
+            dir_unproc_up_i(ii) := FALSE ;
+            dir_unproc_down_i(ii) := FALSE ;
+            ii := ii + 1
+        INVARIANT
+            ii : INT &
+            MIN_FLOOR <= ii &
+            ii <= MAX_FLOOR + 1 &
+            floor_unproc_i : (0..MAX_FLOOR) --> BOOL &
+            dir_unproc_up_i : (0..MAX_FLOOR) --> BOOL &
+            dir_unproc_down_i : (0..MAX_FLOOR) --> BOOL &
+            !(ff).(ff : MIN_FLOOR..(ii - 1) =>
+                (floor_unproc_i(ff) = FALSE &
+                 dir_unproc_up_i(ff) = FALSE &
+                 dir_unproc_down_i(ff) = FALSE))
+        VARIANT
+            MAX_FLOOR + 1 - ii
+        END
+    END;
+
+    stop_maintenance =
+    BEGIN
+        sub_stop_maintenance
+    END;
+
+    press_internal(ffloor) =
+    VAR maint, brk IN
+        maint <-- sub_is_maintenance_mode ;
+        brk <-- sub_is_cabin_broken ;
+        sub_press_internal(ffloor) ;
+        IF maint = FALSE THEN
+            IF brk = FALSE THEN
+                floor_unproc_i(ffloor) := TRUE
+            END
+        END
+    END;
+
+    register_internal(ffloor) =
+    BEGIN
+        sub_register_internal(ffloor) ;
+        floor_unproc_i(ffloor) := FALSE
+    END;
+
+    release_internal(ffloor) =
+    BEGIN
+        sub_release_internal(ffloor)
+    END;
+
+    press_up(ffloor) =
+    VAR maint, brk IN
+        maint <-- sub_is_maintenance_mode ;
+        brk <-- sub_is_cabin_broken ;
+        sub_press_up(ffloor) ;
+        IF maint = FALSE THEN
+            IF brk = FALSE THEN
+                dir_unproc_up_i(ffloor) := TRUE
+            END
+        END
+    END;
+
+    register_up(ffloor) =
+    BEGIN
+        sub_register_up(ffloor) ;
+        dir_unproc_up_i(ffloor) := FALSE
+    END;
+
+    release_up(ffloor) =
+    BEGIN
+        sub_release_up(ffloor)
+    END;
+
+    press_down(ffloor) =
+    VAR maint, brk IN
+        maint <-- sub_is_maintenance_mode ;
+        brk <-- sub_is_cabin_broken ;
+        sub_press_down(ffloor) ;
+        IF maint = FALSE THEN
+            IF brk = FALSE THEN
+                dir_unproc_down_i(ffloor) := TRUE
+            END
+        END
+    END;
+
+    register_down(ffloor) =
+    BEGIN
+        sub_register_down(ffloor) ;
+        dir_unproc_down_i(ffloor) := FALSE
+    END;
+
+    release_down(ffloor) =
+    BEGIN
+        sub_release_down(ffloor)
+    END;
+
+    cancel_internal_by_time(ffloor) =
+    BEGIN
+        sub_cancel_internal_by_time(ffloor) ;
+        floor_unproc_i(ffloor) := FALSE
+    END;
+
+    reject_last_internal_by_time(ffloor) =
+    BEGIN
+        sub_reject_last_internal_by_time(ffloor) ;
+        floor_unproc_i(ffloor) := FALSE
+    END;
+
+    cancel_up_by_time(ffloor) =
+    BEGIN
+        sub_cancel_up_by_time(ffloor) ;
+        dir_unproc_up_i(ffloor) := FALSE
+    END;
+
+    cancel_down_by_time(ffloor) =
+    BEGIN
+        sub_cancel_down_by_time(ffloor) ;
+        dir_unproc_down_i(ffloor) := FALSE
+    END;
+
+    press_door(dbutton) =
+    BEGIN
+        IF dbutton = button_door_open THEN
+            sub_press_door(TRUE)
+        ELSE
+            sub_press_door(FALSE)
+        END
+    END;
+
+    release_door(dbutton) =
+    BEGIN
+        IF dbutton = button_door_open THEN
+            sub_release_door(TRUE)
+        ELSE
+            sub_release_door(FALSE)
+        END
+    END;
+
+    advance_maintenance_time =
+    BEGIN
+        sub_advance_maintenance_time
+    END;
+
+    open_door_automatically =
+    BEGIN
+        sub_open_door_automatically ;
+        door_state_changed_i := TRUE
+    END;
+
+    close_door_automatically =
+    BEGIN
+        sub_close_door_automatically ;
+        door_state_changed_i := TRUE
+    END;
+
+    open_door_immediately =
+    BEGIN
+        sub_open_door_immediately ;
+        door_state_changed_i := TRUE
+    END;
+
+    close_door_immediately =
+    BEGIN
+        sub_close_door_immediately ;
+        door_state_changed_i := TRUE
+    END
+
+END

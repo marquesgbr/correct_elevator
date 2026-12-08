@@ -1,0 +1,335 @@
+/* RequestService_i
+ * B0 implementation of RequestService with deterministic SCAN loops.
+ */
+IMPLEMENTATION
+    RequestService_i
+
+REFINES
+    RequestService
+
+SEES
+    ElevatorContext,
+    CabinDoor
+
+IMPORTS
+    CabinState,
+    ElevatorRequests,
+    CabinCapacity,
+    ElevatorMaintenance
+
+PROMOTES
+    change_direction,
+    move_cabin,
+    get_current_floor,
+    get_movement_state,
+    get_direction,
+    is_moving,
+    is_stopped,
+    update_panel_display,
+    show_panel_broken,
+    step_floor_blink_on,
+    step_floor_blink_on_and_show_broken,
+    release_floor_and_dir_buttons,
+    press_floor_button,
+    release_floor_button,
+    press_dir_button,
+    release_dir_button,
+    press_door_button,
+    release_door_button,
+    clear_door_led_and_display,
+    press_floor_button_and_blink_off,
+    press_dir_button_and_blink_off,
+    press_door_button_and_blink_off,
+    complete_pending_off,
+    exit_maintenance_display,
+    register_internal_request,
+    register_up_request,
+    register_down_request,
+    has_pending_floor_blink_on,
+    is_maintenance_mode
+
+VALUES
+    NO_REQUEST = 0
+
+CONCRETE_VARIABLES
+    curr_active_request_c,
+    sweep_direction_c,
+    stop_at_next_floor_requested_c
+
+INVARIANT
+    curr_active_request_c : INT &
+    sweep_direction_c : MOVEMENT_DIRECTIONS &
+    stop_at_next_floor_requested_c : BOOL &
+    curr_active_request_c = curr_active_request &
+    sweep_direction_c = sweep_direction &
+    stop_at_next_floor_requested_c = stop_at_next_floor_requested
+
+INITIALISATION
+    sweep_direction_c := up;
+    curr_active_request_c := NO_REQUEST;
+    stop_at_next_floor_requested_c := FALSE
+
+OPERATIONS
+    select_next_request =
+    BEGIN
+        VAR cf, ii, up_target, dn_target, has_r IN
+            cf <-- get_current_floor;
+            up_target := NO_REQUEST;
+            ii := cf;
+            WHILE ii <= MAX_FLOOR & up_target = NO_REQUEST DO
+                has_r <-- has_request_at_floor(ii);
+                IF has_r = TRUE THEN
+                    up_target := ii
+                END;
+                ii := ii + 1
+            INVARIANT
+                ii : INT &
+                ii >= cf &
+                ii <= MAX_FLOOR + 1 &
+                up_target : INT &
+                (up_target = NO_REQUEST =>
+                    !(ff).(ff : cf..(ii - 1) => ff /: (internal_requests \/ up_requests \/ down_requests))) &
+                (up_target /= NO_REQUEST =>
+                    (up_target : cf..(ii - 1) &
+                     up_target : (internal_requests \/ up_requests \/ down_requests) &
+                     !(ff).(ff : cf..(up_target - 1) => ff /: (internal_requests \/ up_requests \/ down_requests))))
+            VARIANT
+                MAX_FLOOR + 1 - ii
+            END;
+
+            dn_target := NO_REQUEST;
+            ii := cf;
+            WHILE ii >= MIN_FLOOR & dn_target = NO_REQUEST DO
+                has_r <-- has_request_at_floor(ii);
+                IF has_r = TRUE THEN
+                    dn_target := ii
+                END;
+                ii := ii - 1
+            INVARIANT
+                ii : INT &
+                ii >= MIN_FLOOR - 1 &
+                ii <= cf &
+                dn_target : INT &
+                (dn_target = NO_REQUEST =>
+                    !(ff).(ff : (ii + 1)..cf => ff /: (internal_requests \/ up_requests \/ down_requests))) &
+                (dn_target /= NO_REQUEST =>
+                    (dn_target : (ii + 1)..cf &
+                     dn_target : (internal_requests \/ up_requests \/ down_requests) &
+                     !(ff).(ff : (dn_target + 1)..cf => ff /: (internal_requests \/ up_requests \/ down_requests))))
+            VARIANT
+                ii - (MIN_FLOOR - 1)
+            END;
+
+            IF sweep_direction_c = up THEN
+                IF up_target /= NO_REQUEST THEN
+                    curr_active_request_c := up_target
+                ELSIF dn_target /= NO_REQUEST THEN
+                    curr_active_request_c := dn_target;
+                    sweep_direction_c := down
+                END
+            ELSE
+                IF dn_target /= NO_REQUEST THEN
+                    curr_active_request_c := dn_target
+                ELSIF up_target /= NO_REQUEST THEN
+                    curr_active_request_c := up_target;
+                    sweep_direction_c := up
+                END
+            END
+        END
+    END;
+
+    start_moving(ddir) =
+    BEGIN
+        VAR cf IN
+            cf <-- get_current_floor;
+            change_direction(ddir);
+            IF ddir = up THEN
+                update_panel_display(cf, panel_dir_up)
+            ELSE
+                update_panel_display(cf, panel_dir_down)
+            END
+        END
+    END;
+
+    move_one_floor =
+    BEGIN
+        VAR st, cf, next_fl IN
+            st <-- get_movement_state;
+            cf <-- get_current_floor;
+            move_cabin;
+            IF st = moving_up THEN
+                next_fl := cf + 1;
+                IF next_fl = MAX_FLOOR THEN
+                    update_panel_display(next_fl, panel_dir_inactive)
+                ELSE
+                    update_panel_display(next_fl, panel_dir_up)
+                END
+            ELSE
+                next_fl := cf - 1;
+                IF next_fl = MIN_FLOOR THEN
+                    update_panel_display(next_fl, panel_dir_inactive)
+                ELSE
+                    update_panel_display(next_fl, panel_dir_down)
+                END
+            END
+        END
+    END;
+
+    stop_cabin =
+    BEGIN
+        VAR cf IN
+            cf <-- get_current_floor;
+            change_direction(stop);
+            update_panel_display(cf, panel_dir_inactive)
+        END
+    END;
+
+    serve_active_request =
+    BEGIN
+        serve_floor_requests(curr_active_request_c);
+        curr_active_request_c := NO_REQUEST;
+        stop_at_next_floor_requested_c := FALSE
+    END;
+
+    add_cabin_weight(ww) =
+    BEGIN
+        VAR ov IN
+            add_weight(ww);
+            ov <-- is_overweight;
+            change_excess_weight(ov)
+        END
+    END;
+
+    remove_cabin_weight(ww) =
+    BEGIN
+        VAR ov IN
+            remove_weight(ww);
+            ov <-- is_overweight;
+            change_excess_weight(ov)
+        END
+    END;
+
+    zero_cabin_weight =
+    BEGIN
+        reset_weight;
+        change_excess_weight(FALSE)
+    END;
+
+    insert_maintenance_key =
+    BEGIN
+        insert_key
+    END;
+
+    enter_maintenance_mode =
+    BEGIN
+        enter_maintenance;
+        cancel_all_requests_for_maintenance;
+        curr_active_request_c := NO_REQUEST;
+        stop_at_next_floor_requested_c := FALSE
+    END;
+
+    exit_maintenance_mode =
+    BEGIN
+        remove_key;
+        exit_maintenance_display
+    END;
+
+    clear_active_request =
+    BEGIN
+        VAR st IN
+            st <-- get_movement_state;
+            curr_active_request_c := NO_REQUEST;
+            IF st /= rest THEN
+                stop_at_next_floor_requested_c := TRUE
+            ELSE
+                stop_at_next_floor_requested_c := FALSE
+            END
+        END
+    END;
+
+    stop_at_next_floor =
+    BEGIN
+        VAR st, cf, next_fl IN
+            st <-- get_movement_state;
+            cf <-- get_current_floor;
+            advance_and_stop;
+            IF st = moving_up THEN
+                next_fl := cf + 1;
+                update_panel_display(next_fl, panel_dir_inactive)
+            ELSE
+                next_fl := cf - 1;
+                update_panel_display(next_fl, panel_dir_inactive)
+            END;
+            stop_at_next_floor_requested_c := FALSE
+        END
+    END;
+
+    cancel_internal_hold(ffloor) =
+    BEGIN
+        VAR st IN
+            st <-- get_movement_state;
+            IF curr_active_request_c = ffloor THEN
+                curr_active_request_c := NO_REQUEST;
+                IF st /= rest THEN
+                    stop_at_next_floor_requested_c := TRUE
+                ELSE
+                    stop_at_next_floor_requested_c := FALSE
+                END
+            END;
+            cancel_internal_by_hold(ffloor)
+        END
+    END;
+
+    cancel_up_hold(ffloor) =
+    BEGIN
+        VAR st IN
+            st <-- get_movement_state;
+            IF curr_active_request_c = ffloor THEN
+                curr_active_request_c := NO_REQUEST;
+                IF st /= rest THEN
+                    stop_at_next_floor_requested_c := TRUE
+                ELSE
+                    stop_at_next_floor_requested_c := FALSE
+                END
+            END;
+            cancel_up_by_hold(ffloor)
+        END
+    END;
+
+    cancel_down_hold(ffloor) =
+    BEGIN
+        VAR st IN
+            st <-- get_movement_state;
+            IF curr_active_request_c = ffloor THEN
+                curr_active_request_c := NO_REQUEST;
+                IF st /= rest THEN
+                    stop_at_next_floor_requested_c := TRUE
+                ELSE
+                    stop_at_next_floor_requested_c := FALSE
+                END
+            END;
+            cancel_down_by_hold(ffloor)
+        END
+    END;
+
+    reject_last_internal_hold(ffloor) =
+    BEGIN
+        blink_last_internal_request(ffloor)
+    END;
+
+    res <-- get_active_request =
+    BEGIN
+        res := curr_active_request_c
+    END;
+
+    res <-- get_sweep_direction =
+    BEGIN
+        res := sweep_direction_c
+    END;
+
+    res <-- should_stop_at_next_floor =
+    BEGIN
+        res := stop_at_next_floor_requested_c
+    END
+
+END
