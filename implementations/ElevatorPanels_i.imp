@@ -1,5 +1,4 @@
 /* ElevatorPanels_i
- * Author: agent
  * B0 implementation of ElevatorPanels.
  * Uses 0-based arrays (0..MAX_FLOOR) for b2c compatibility and splits
  * BUTTONS_IN_FLOORS pairs into separate up and down 1D arrays.

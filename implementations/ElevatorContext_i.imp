@@ -1,5 +1,4 @@
 /* ElevatorContext_i
- * Author: agent
  * Implementation of ElevatorContext constants for B0 / C code generation.
  */
 IMPLEMENTATION
