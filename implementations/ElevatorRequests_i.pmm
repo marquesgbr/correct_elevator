@@ -1,0 +1,113 @@
+THEORY User_Pass IS
+    /* NOTE: D-07 double-substitution POs involving ElevatorPanels state MUST NEVER be targeted. */
+
+    /* 1. is_up_requested / is_down_requested */
+    Operation(Operation_is_down_requested) & ff(0) & dd(0) & ah(ffloor : FLOORS) & eh(FLOORS,_h,Goal) & eh(MIN_FLOOR,_h,AllHyp) & eh(MAX_FLOOR,_h,AllHyp) & ml & dc(down_req_arr$1(ffloor) = TRUE) & eh(down_req_arr$1(ffloor),_h,Goal) & ar(ReqBool) & pr & dd(0) & ah(down_req_arr$1(ffloor) = FALSE) & pr & eh(down_req_arr$1(ffloor),_h,Goal) & ar(ReqBool) & dd(0) & pr;
+    Operation(Operation_is_up_requested) & ff(0) & dd(0) & ah(ffloor : FLOORS) & eh(FLOORS,_h,Goal) & eh(MIN_FLOOR,_h,AllHyp) & eh(MAX_FLOOR,_h,AllHyp) & ml & dc(up_req_arr$1(ffloor) = TRUE) & eh(up_req_arr$1(ffloor),_h,Goal) & ar(ReqBool) & pr & dd(0) & ah(up_req_arr$1(ffloor) = FALSE) & pr & eh(up_req_arr$1(ffloor),_h,Goal) & ar(ReqBool) & dd(0) & pr;
+
+    /* 2. WellDefinedness_has_requests_in_direction */
+    Operation(WellDefinedness_has_requests_in_direction) & ff(0) & dd(0) & eh(dom(up_req_arr$1),_h,Goal) & eh(FLOORS,_h,Goal) & eh(FLOORS,_h,AllHyp) & eh(MIN_FLOOR,_h,Goal) & eh(MAX_FLOOR,_h,Goal) & ml;
+    Operation(WellDefinedness_has_requests_in_direction) & ff(0) & dd(0) & eh(dom(down_req_arr$1),_h,Goal) & eh(FLOORS,_h,Goal) & eh(FLOORS,_h,AllHyp) & eh(MIN_FLOOR,_h,Goal) & eh(MAX_FLOOR,_h,Goal) & ml;
+    Operation(WellDefinedness_has_requests_in_direction) & ff(0) & dd(0) & eh(dom(internal_req_arr$1),_h,Goal) & eh(FLOORS,_h,Goal) & eh(FLOORS,_h,AllHyp) & eh(MIN_FLOOR,_h,Goal) & eh(MAX_FLOOR,_h,Goal) & ml;
+
+    /* 3. has_*_requests loop POs (.8 existential, .12 preservation, .16/.32 End of loop) */
+    Operation(Operation_has_internal_requests) & ff(0) & dd(0) & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & ml & ah(ii : internal_requests) & pr & ar(ReqExist) & ml;
+    Operation(Operation_has_internal_requests) & ff(0) & dd(0) & ar(ReqExistStep) & pr & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & ml & pr;
+    Operation(Operation_has_internal_requests) & ff(0) & dd(0) & dd(0) & dd(0) & ar(ReqExistStep) & dd(0) & ar(ReqExistStep) & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & ml & pr;
+    Operation(Operation_has_internal_requests) & ff(0) & dd(0) & ar(ReqNonEmpty) & eh(FLOORS,_h,AllHyp) & ml;
+
+    Operation(Operation_has_up_requests) & ff(0) & dd(0) & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & ml & ah(ii : up_requests) & pr & ar(ReqExist) & ml;
+    Operation(Operation_has_up_requests) & ff(0) & dd(0) & ar(ReqExistStep) & pr & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & ml & pr;
+    Operation(Operation_has_up_requests) & ff(0) & dd(0) & dd(0) & dd(0) & ar(ReqExistStep) & dd(0) & ar(ReqExistStep) & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & ml & pr;
+    Operation(Operation_has_up_requests) & ff(0) & dd(0) & ar(ReqNonEmpty) & eh(FLOORS,_h,AllHyp) & ml;
+
+    Operation(Operation_has_down_requests) & ff(0) & dd(0) & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & ml & ah(ii : down_requests) & pr & ar(ReqExist) & ml;
+    Operation(Operation_has_down_requests) & ff(0) & dd(0) & ar(ReqExistStep) & pr & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & ml & pr;
+    Operation(Operation_has_down_requests) & ff(0) & dd(0) & dd(0) & dd(0) & ar(ReqExistStep) & dd(0) & ar(ReqExistStep) & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & ml & pr;
+    Operation(Operation_has_down_requests) & ff(0) & dd(0) & ar(ReqNonEmpty) & eh(FLOORS,_h,AllHyp) & ml;
+
+    Operation(Operation_has_active_requests) & ff(0) & dd(0) & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & ml & dc(internal_req_arr$1(ii) = TRUE) & ah(ii : internal_requests) & pr & ar(ReqExist3) & ml & dd(0) & dc(up_req_arr$1(ii) = TRUE) & ah(ii : up_requests) & pr & ar(ReqExist3) & ml & dd(0) & ah(ii : down_requests) & pr & ar(ReqExist3) & ml;
+    Operation(Operation_has_active_requests) & ff(0) & dd(0) & ar(ReqExistStep) & pr & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & ml & pr;
+    Operation(Operation_has_active_requests) & ff(0) & dd(0) & dd(0) & dd(0) & ar(ReqExistStep) & dd(0) & ar(ReqExistStep) & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & ml & pr;
+    Operation(Operation_has_active_requests) & ff(0) & dd(0) & dc(internal_requests = {}) & dd(0) & dc(up_requests = {}) & dd(0) & ah(not(down_requests = {})) & pr & ar(ReqNonEmpty3) & eh(FLOORS,_h,AllHyp) & ml & dd(0) & ar(ReqNonEmpty3) & eh(FLOORS,_h,AllHyp) & ml & dd(0) & ar(ReqNonEmpty3) & eh(FLOORS,_h,AllHyp) & ml;
+
+    Operation(Operation_has_requests_in_direction) & ff(0) & dd(0) & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & eh(FLOORS,_h,AllHyp) & ml & ah(ii : internal_requests \/ up_requests) & pr & ar(ReqExist) & ml;
+    Operation(Operation_has_requests_in_direction) & ff(0) & dd(0) & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & eh(FLOORS,_h,AllHyp) & ml & ah(ii : internal_requests \/ down_requests) & pr & ar(ReqExist) & ml;
+    Operation(Operation_has_requests_in_direction) & ff(0) & dd(0) & ar(ReqExistStep) & pr & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & eh(FLOORS,_h,AllHyp) & ml & pr;
+    Operation(Operation_has_requests_in_direction) & ff(0) & dd(0) & dd(0) & dd(0) & ar(ReqExistStep) & dd(0) & ar(ReqExistStep) & ah(ii : FLOORS) & eh(FLOORS,_h,Goal) & eh(FLOORS,_h,AllHyp) & ml & pr;
+    Operation(Operation_has_requests_in_direction) & ff(0) & dd(0) & dc(found = TRUE) & eh(found,_h,Goal) & ar(ReqBool) & pr & ml & dd(0) & ah(found = FALSE) & pr & eh(found,_h,Goal) & ar(ReqBool) & dd(0) & ar(ReqInterNonEmpty) & pr;
+
+    /* 4. cancel_all_requests* Cat A loop POs ONLY (verbatim from Run #4) */
+    Operation(Operation_cancel_all_requests) & ff(0) & dd(0) & eh(MIN_FLOOR,_h,Goal) & pr;
+    Operation(Operation_cancel_all_requests) & ff(0) & dd(0) & dc(ff = ii) & pr & dd(0) & ah(ff : MIN_FLOOR..ii-1) & pr & dd(0) & pr;
+    Operation(Operation_cancel_all_requests) & ff(0) & dd(0) & ah(ff : MIN_FLOOR..ii-1) & pr & dd(0) & pr & pr;
+    Operation(Operation_cancel_all_requests_for_maintenance) & ff(0) & dd(0) & eh(MIN_FLOOR,_h,Goal) & pr;
+    Operation(Operation_cancel_all_requests_for_maintenance) & ff(0) & dd(0) & dc(ff = ii) & pr & dd(0) & ah(ff : MIN_FLOOR..ii-1) & pr & dd(0) & pr;
+    Operation(Operation_cancel_all_requests_for_maintenance) & ff(0) & dd(0) & ah(ff : MIN_FLOOR..ii-1) & pr & dd(0) & pr & pr;
+
+    /* 5. Single-floor req_arr linking POs (Cat A only; uses ff = target_floor, never touches panel state) */
+    Operation(Operation_serve_internal_request) & ff(0) & dd(0) & dc(ff = target_floor) & pr & dd(0) & pr & dd(0) & pr;
+    Operation(Operation_serve_floor_requests) & ff(0) & dd(0) & dc(ff = target_floor) & pr & dd(0) & pr & dd(0) & pr;
+    Operation(Operation_cancel_internal_request) & ff(0) & dd(0) & dc(ff = target_floor) & pr & dd(0) & pr & dd(0) & pr;
+    Operation(Operation_cancel_internal_by_hold) & ff(0) & dd(0) & dc(ff = target_floor) & pr & dd(0) & pr & dd(0) & pr;
+
+    Operation(Operation_register_internal_request) & ff(0) & dd(0) & dc(ff = target_floor) & pr & dd(0) & ah(internal_req_arr$1(ff) = TRUE) & ar(ReqBack) & pr & dd(0) & pr & dd(0) & dc(ff = target_floor) & eh(ff,_h,Goal) & ar(OverrideIn) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_register_internal_request) & ff(0) & dd(0) & dc(ff = target_floor) & pr & dd(0) & ah(internal_req_arr$1(ff) = TRUE) & ar(ReqBack) & pr & dd(0) & pr & dd(0) & dc(ff = target_floor) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_register_up_request) & ff(0) & dd(0) & dc(ff = target_floor) & pr & dd(0) & ah(up_req_arr$1(ff) = TRUE) & ar(ReqBack) & pr & dd(0) & pr & dd(0) & dc(ff = target_floor) & eh(ff,_h,Goal) & ar(OverrideIn) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_register_down_request) & ff(0) & dd(0) & dc(ff = target_floor) & pr & dd(0) & ah(down_req_arr$1(ff) = TRUE) & ar(ReqBack) & pr & dd(0) & pr & dd(0) & dc(ff = target_floor) & eh(ff,_h,Goal) & ar(OverrideIn) & pr & dd(0) & ar(OverrideOut) & pr;
+
+    Operation(Operation_serve_up_request) & ff(0) & dd(0) & dc(ff = target_floor) & eh(ff,_h,AllHyp) & ar(ReqContra) & pr & dd(0) & ah(up_req_arr$1(ff) = TRUE) & ar(ReqBack) & pr & dd(0) & pr & dd(0) & dc(ff = target_floor) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_serve_down_request) & ff(0) & dd(0) & dc(ff = target_floor) & eh(ff,_h,AllHyp) & ar(ReqContra) & pr & dd(0) & ah(down_req_arr$1(ff) = TRUE) & ar(ReqBack) & pr & dd(0) & pr & dd(0) & dc(ff = target_floor) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_serve_floor_requests) & ff(0) & dd(0) & dc(ff = target_floor) & eh(ff,_h,AllHyp) & ar(ReqContra) & pr & dd(0) & ah(up_req_arr$1(ff) = TRUE) & ar(ReqBack) & pr & dd(0) & pr & dd(0) & dc(ff = target_floor) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_serve_floor_requests) & ff(0) & dd(0) & dc(ff = target_floor) & eh(ff,_h,AllHyp) & ar(ReqContra) & pr & dd(0) & ah(down_req_arr$1(ff) = TRUE) & ar(ReqBack) & pr & dd(0) & pr & dd(0) & dc(ff = target_floor) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_cancel_up_request) & ff(0) & dd(0) & dc(ff = target_floor) & eh(ff,_h,AllHyp) & ar(ReqContra) & pr & dd(0) & ah(up_req_arr$1(ff) = TRUE) & ar(ReqBack) & pr & dd(0) & pr & dd(0) & dc(ff = target_floor) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_cancel_down_request) & ff(0) & dd(0) & dc(ff = target_floor) & eh(ff,_h,AllHyp) & ar(ReqContra) & pr & dd(0) & ah(down_req_arr$1(ff) = TRUE) & ar(ReqBack) & pr & dd(0) & pr & dd(0) & dc(ff = target_floor) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_cancel_up_by_hold) & ff(0) & dd(0) & dc(ff = target_floor) & eh(ff,_h,AllHyp) & ar(ReqContra) & pr & dd(0) & ah(up_req_arr$1(ff) = TRUE) & ar(ReqBack) & pr & dd(0) & pr & dd(0) & dc(ff = target_floor) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_cancel_down_by_hold) & ff(0) & dd(0) & dc(ff = target_floor) & eh(ff,_h,AllHyp) & ar(ReqContra) & pr & dd(0) & ah(down_req_arr$1(ff) = TRUE) & ar(ReqBack) & pr & dd(0) & pr & dd(0) & dc(ff = target_floor) & pr & dd(0) & ar(OverrideOut) & pr
+END &
+THEORY OverrideIn IS
+    (k : dom(g)) & (y = g(k)) => (y = (f <+ g)(k));
+    (k : dom(g)) & (g(k) = y) => ((f <+ g)(k) = y)
+END &
+THEORY OverrideOut IS
+    (k : dom(f)) & not(k : dom(g)) & (y = f(k)) => (y = (f <+ g)(k));
+    (k : dom(f)) & not(k : dom(g)) & (f(k) = y) => ((f <+ g)(k) = y)
+END &
+THEORY ReqBack IS
+    binhyp((f <+ {k |-> v})(x) = y) & binhyp(not(x = k)) & (x : dom(f)) => (f(x) = y);
+    binhyp((f <+ {k |-> v})(x) = y) & binhyp(not(k = x)) & (x : dom(f)) => (f(x) = y)
+END &
+THEORY ReqContra IS
+    binhyp((f <+ {k |-> FALSE})(k) = TRUE) => bfalse
+END &
+THEORY ReqBool IS
+    p => (TRUE = bool(p));
+    (p => bfalse) => (FALSE = bool(p))
+END &
+THEORY ReqExist IS
+    binhyp(w : s) & (w : d) => #ff.(ff : d & ff : s)
+END &
+THEORY ReqExist3 IS
+    binhyp(w : a) & (w : d) => #ff.(ff : d & (ff : a or ff : b or ff : c));
+    binhyp(w : b) & (w : d) => #ff.(ff : d & (ff : a or ff : b or ff : c));
+    binhyp(w : c) & (w : d) => #ff.(ff : d & (ff : a or ff : b or ff : c))
+END &
+THEORY ReqExistStep IS
+    binhyp(f = TRUE) & binhyp((f = TRUE) => #(ff).(ff : (a .. (i - 1)) & ff : s)) => #(ff).(ff : (a .. ((i + 1) - 1)) & ff : s);
+    binhyp(f = TRUE) & binhyp((f = TRUE) => #(ff).(ff : (a .. (i - 1)) & (ff : s1 or ff : s2 or ff : s3))) => #(ff).(ff : (a .. ((i + 1) - 1)) & (ff : s1 or ff : s2 or ff : s3));
+    binhyp(#(ff).(ff : (a .. (i - 1)) & ff : s)) => #(ff).(ff : (a .. ((i + 1) - 1)) & ff : s);
+    binhyp(#(ff).(ff : (a .. ((i + 1) - 1)) & ff : s)) & binhyp(#(ff).(ff : (a .. (i - 1)) & ff : s) => g) & not(i : s) => g;
+    binhyp(#(ff).(ff : (a .. (i - 1)) & (ff : s1 or ff : s2 or ff : s3))) => #(ff).(ff : (a .. ((i + 1) - 1)) & (ff : s1 or ff : s2 or ff : s3));
+    binhyp(#(ff).(ff : (a .. ((i + 1) - 1)) & (ff : s1 or ff : s2 or ff : s3))) & binhyp(#(ff).(ff : (a .. (i - 1)) & (ff : s1 or ff : s2 or ff : s3)) => g) & not(i : s1) & not(i : s2) & not(i : s3) => g
+END &
+THEORY ReqNonEmpty IS
+    binhyp(not(s = {})) & binhyp(#(ff).(ff : d & ff : s) => g) & (s <: d) => g
+END &
+THEORY ReqNonEmpty3 IS
+    binhyp(not(a = {})) & binhyp(#(ff).(ff : d & (ff : a or ff : b or ff : c)) => g) & (a <: d) => g;
+    binhyp(not(b = {})) & binhyp(#(ff).(ff : d & (ff : a or ff : b or ff : c)) => g) & (b <: d) => g;
+    binhyp(not(c = {})) & binhyp(#(ff).(ff : d & (ff : a or ff : b or ff : c)) => g) & (c <: d) => g
+END &
+THEORY ReqInterNonEmpty IS
+    binhyp(not((s /\ d) = {})) & binhyp(#(ff).(ff : d & ff : s) => g) => g
+END

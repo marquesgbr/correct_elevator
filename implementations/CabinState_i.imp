@@ -12,19 +12,73 @@ SEES
 
 CONCRETE_VARIABLES
     curr_floor_c,
-    curr_state_c
+    curr_state_c,
+    history_arr,
+    history_size
 
 INVARIANT
     curr_floor_c : INT &
     curr_floor_c = curr_floor &
     curr_state_c : CABIN_STATES &
-    curr_state_c = curr_state
+    curr_state_c = curr_state &
+    history_arr : (0..5) --> INT &
+    history_size : INT &
+    history_size >= 1 &
+    history_size <= 5 &
+    history_size = size(floor_history) &
+    !(ii).(ii : 1..history_size => history_arr(ii) = floor_history(ii))
 
 INITIALISATION
     curr_floor_c := MIN_FLOOR;
-    curr_state_c := rest
+    curr_state_c := rest;
+    history_arr := (0..5) * {MIN_FLOOR};
+    history_size := 1
+
+LOCAL_OPERATIONS
+    append_floor_history(nfl) =
+    PRE
+        nfl : INT &
+        nfl >= MIN_FLOOR &
+        nfl <= MAX_FLOOR &
+        history_arr : (0..5) --> INT &
+        history_size : INT &
+        history_size >= 1 &
+        history_size <= 5
+    THEN
+        IF history_size < 5 THEN
+            history_size := history_size + 1 ||
+            history_arr := history_arr <+ {history_size + 1 |-> nfl}
+        ELSE
+            history_arr :=
+                ((((history_arr <+ {1 |-> history_arr(2)})
+                              <+ {2 |-> history_arr(3)})
+                              <+ {3 |-> history_arr(4)})
+                              <+ {4 |-> history_arr(5)})
+                              <+ {5 |-> nfl}
+        END
+    END
 
 OPERATIONS
+    append_floor_history(nfl) =
+    BEGIN
+        IF history_size < 5 THEN
+            history_size := history_size + 1;
+            history_arr(history_size) := nfl
+        ELSE
+            VAR t2, t3, t4, t5 IN
+                t2 := history_arr(2);
+                t3 := history_arr(3);
+                t4 := history_arr(4);
+                t5 := history_arr(5);
+                history_arr(1) := t2;
+                history_arr(2) := t3;
+                history_arr(3) := t4;
+                history_arr(4) := t5;
+                history_arr(5) := nfl
+            END
+        END
+    END;
+
     change_direction(direction) =
     BEGIN
         IF direction = up & curr_floor_c < MAX_FLOOR THEN
@@ -42,12 +96,14 @@ OPERATIONS
             curr_floor_c := curr_floor_c + 1;
             IF curr_floor_c = MAX_FLOOR THEN
                 curr_state_c := rest
-            END
+            END;
+            append_floor_history(curr_floor_c)
         ELSIF curr_state_c = moving_down & curr_floor_c > MIN_FLOOR THEN
             curr_floor_c := curr_floor_c - 1;
             IF curr_floor_c = MIN_FLOOR THEN
                 curr_state_c := rest
-            END
+            END;
+            append_floor_history(curr_floor_c)
         END
     END;
 
@@ -55,10 +111,12 @@ OPERATIONS
     BEGIN
         IF curr_state_c = moving_up THEN
             curr_floor_c := curr_floor_c + 1;
-            curr_state_c := rest
+            curr_state_c := rest;
+            append_floor_history(curr_floor_c)
         ELSE
             curr_floor_c := curr_floor_c - 1;
-            curr_state_c := rest
+            curr_state_c := rest;
+            append_floor_history(curr_floor_c)
         END
     END;
 
@@ -99,6 +157,21 @@ OPERATIONS
         ELSE
             res := FALSE
         END
+    END;
+
+    res <-- get_history_size =
+    BEGIN
+        res := history_size
+    END;
+
+    res <-- get_last_visited_floor =
+    BEGIN
+        res := history_arr(history_size)
+    END;
+
+    res <-- get_first_visited_floor =
+    BEGIN
+        res := history_arr(1)
     END
 
 END

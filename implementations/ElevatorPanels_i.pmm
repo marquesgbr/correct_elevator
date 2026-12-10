@@ -1,8 +1,172 @@
 THEORY User_Pass IS
-    ff(0) & dd(0) & ar(PanelsBack) & pr
+    /* 1. Preserved baseline domain restriction under override */
+    ff(0) & dd(0) & ar(PanelsDomRestr) & pr;
+
+    /* 2. WellDefinedness* */
+    Operation(WellDefinednessInvariant) & ff(0) & dd(0) & eh(dom(button_dir_led),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+    Operation(WellDefinednessInvariant) & ff(0) & dd(0) & eh(dom(button_dir_press),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+
+    Operation(WellDefinedness_are_all_leds_inactive) & ff(0) & dd(0) & ah(ff : 1..2) & pr & dd(0) & eh(dom(button_dir_led),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+    Operation(WellDefinedness_are_all_leds_inactive) & ff(0) & dd(0) & ah(ff : 1..2) & ml & dd(0) & eh(dom(button_dir_led),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+    Operation(WellDefinedness_are_all_leds_inactive) & ff(0) & dd(0) & ah(ff : 2..3) & pr & dd(0) & eh(dom(button_dir_led),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+    Operation(WellDefinedness_are_all_leds_inactive) & ff(0) & dd(0) & ah(ff : 2..3) & ml & dd(0) & eh(dom(button_dir_led),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+
+    Operation(WellDefinedness_complete_pending_off) & ff(0) & dd(0) & ah(ff : 1..2) & pr & dd(0) & eh(dom(button_dir_led),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+    Operation(WellDefinedness_complete_pending_off) & ff(0) & dd(0) & ah(ff : 1..2) & ml & dd(0) & eh(dom(button_dir_led),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+    Operation(WellDefinedness_complete_pending_off) & ff(0) & dd(0) & ah(ff : 2..3) & pr & dd(0) & eh(dom(button_dir_led),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+    Operation(WellDefinedness_complete_pending_off) & ff(0) & dd(0) & ah(ff : 2..3) & ml & dd(0) & eh(dom(button_dir_led),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+
+    Operation(WellDefinedness_step_floor_blink_on) & ff(0) & dd(0) & ah(ff : 1..2) & pr & dd(0) & eh(dom(button_dir_led),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+    Operation(WellDefinedness_step_floor_blink_on) & ff(0) & dd(0) & ah(ff : 2..3) & pr & dd(0) & eh(dom(button_dir_led),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+    Operation(WellDefinedness_step_floor_blink_on_and_show_broken) & ff(0) & dd(0) & ah(ff : 1..2) & pr & dd(0) & eh(dom(button_dir_led),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+    Operation(WellDefinedness_step_floor_blink_on_and_show_broken) & ff(0) & dd(0) & ah(ff : 2..3) & pr & dd(0) & eh(dom(button_dir_led),_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,Goal) & pr;
+
+    /* 3. Single dir lookup */
+    Operation(Operation_get_dir_led) & ff(0) & dd(0) & eh(ddir,_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & dd(0) & pr;
+    Operation(Operation_get_dir_led) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & dd(0) & pr;
+    Operation(Operation_is_dir_button_pressed) & ff(0) & dd(0) & eh(ddir,_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & dd(0) & pr;
+    Operation(Operation_is_dir_button_pressed) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & dd(0) & pr;
+
+    /* 4. Single dir press/release & LED ops */
+    Operation(Operation_press_dir_button) & ff(0) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & bb(eh(dom(dir_up_press_arr$1),_h,Goal) & pr);
+    Operation(Operation_press_dir_button) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & bb(eh(dom(dir_down_press_arr$1),_h,Goal) & pr);
+    Operation(Operation_press_dir_button) & ff(0) & dd(0) & eh(ddir,_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_up) = (ffloor|->button_dir_up))) & pr & dd(0) & ar(PanelsBack) & pr;
+    Operation(Operation_press_dir_button) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_down) = (ffloor|->button_dir_down))) & pr & dd(0) & ar(PanelsBack) & pr;
+
+    Operation(Operation_release_dir_button) & ff(0) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & bb(eh(dom(dir_up_press_arr$1),_h,Goal) & pr);
+    Operation(Operation_release_dir_button) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & bb(eh(dom(dir_down_press_arr$1),_h,Goal) & pr);
+    Operation(Operation_release_dir_button) & ff(0) & dd(0) & eh(ddir,_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_up) = (ffloor|->button_dir_up))) & pr & dd(0) & ar(PanelsBack) & pr;
+    Operation(Operation_release_dir_button) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_down) = (ffloor|->button_dir_down))) & pr & dd(0) & ar(PanelsBack) & pr;
+
+    Operation(Operation_set_dir_led) & ff(0) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & bb(eh(dom(dir_up_led_arr$1),_h,Goal) & pr);
+    Operation(Operation_set_dir_led) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & bb(eh(dom(dir_down_led_arr$1),_h,Goal) & pr);
+    Operation(Operation_set_dir_led) & ff(0) & dd(0) & eh(ddir,_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_up) = (ffloor|->button_dir_up))) & pr & dd(0) & ar(PanelsBack) & pr;
+    Operation(Operation_set_dir_led) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_down) = (ffloor|->button_dir_down))) & pr & dd(0) & ar(PanelsBack) & pr;
+
+    Operation(Operation_blink_dir_led) & ff(0) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & bb(eh(dom(dir_up_led_arr$1),_h,Goal) & pr);
+    Operation(Operation_blink_dir_led) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & bb(eh(dom(dir_down_led_arr$1),_h,Goal) & pr);
+    Operation(Operation_blink_dir_led) & ff(0) & dd(0) & eh(ddir,_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_up) = (ffloor|->button_dir_up))) & pr & dd(0) & ar(PanelsBack) & pr;
+    Operation(Operation_blink_dir_led) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_down) = (ffloor|->button_dir_down))) & pr & dd(0) & ar(PanelsBack) & pr;
+
+    Operation(Operation_blink_dir_led_twice_and_switch_off) & ff(0) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & bb(eh(dom(dir_up_led_arr$1),_h,Goal) & pr);
+    Operation(Operation_blink_dir_led_twice_and_switch_off) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & bb(eh(dom(dir_down_led_arr$1),_h,Goal) & pr);
+    Operation(Operation_blink_dir_led_twice_and_switch_off) & ff(0) & dd(0) & eh(ddir,_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_up) = (ffloor|->button_dir_up))) & pr & dd(0) & ar(PanelsBack) & pr;
+    Operation(Operation_blink_dir_led_twice_and_switch_off) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_down) = (ffloor|->button_dir_down))) & pr & dd(0) & ar(PanelsBack) & pr;
+
+    Operation(Operation_complete_dir_led_blink) & ff(0) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & bb(eh(dom(dir_up_led_arr$1),_h,Goal) & pr);
+    Operation(Operation_complete_dir_led_blink) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & bb(eh(dom(dir_down_led_arr$1),_h,Goal) & pr);
+    Operation(Operation_complete_dir_led_blink) & ff(0) & dd(0) & eh(ddir,_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_up) = (ffloor|->button_dir_up))) & pr & dd(0) & ar(PanelsBack) & pr;
+    Operation(Operation_complete_dir_led_blink) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_down) = (ffloor|->button_dir_down))) & pr & dd(0) & ar(PanelsBack) & pr;
+
+    Operation(Operation_press_dir_button_and_blink_off) & ff(0) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & bb(eh(dom(dir_up_press_arr$1),_h,Goal) & pr);
+    Operation(Operation_press_dir_button_and_blink_off) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & bb(eh(dom(dir_down_press_arr$1),_h,Goal) & pr);
+    Operation(Operation_press_dir_button_and_blink_off) & ff(0) & dd(0) & eh(ddir,_h,Goal) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 1..2) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_up) = (ffloor|->button_dir_up))) & pr & dd(0) & ar(PanelsBack) & pr;
+    Operation(Operation_press_dir_button_and_blink_off) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & eh(BUTTONS_IN_FLOORS,_h,AllHyp) & dd(0) & ah(ffloor : 2..3) & ar(PanelsBack) & pr & dd(0) & dc(ff = ffloor) & pr & dd(0) & ah(not((ff|->button_dir_down) = (ffloor|->button_dir_down))) & pr & dd(0) & ar(PanelsBack) & pr;
+
+    /* 4b. Dir blink-off boolean-array linking (up & down, TRUE & FALSE) */
+    Operation(Operation_set_dir_led) & ff(0) & dd(0) & dc(ff = ffloor) & pr & pr;
+    Operation(Operation_set_dir_led) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & dc(ff = ffloor) & pr & pr;
+    Operation(Operation_blink_dir_led) & ff(0) & dd(0) & dc(ff = ffloor) & pr & pr;
+    Operation(Operation_blink_dir_led) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & dc(ff = ffloor) & pr & pr;
+    Operation(Operation_press_dir_button_and_blink_off) & ff(0) & dd(0) & dc(ff = ffloor) & pr & pr;
+    Operation(Operation_press_dir_button_and_blink_off) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & ah(down_off_first_arr$1(ff) = TRUE) & ar(PanelsBack) & pr & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_press_dir_button_and_blink_off) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & ah(up_off_first_arr$1(ff) = TRUE) & ar(PanelsBack) & pr & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_press_dir_button_and_blink_off) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & ah(pend_down_off_arr$1(ff) = TRUE) & ar(PanelsBack) & pr & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_press_dir_button_and_blink_off) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & ah(pend_up_off_arr$1(ff) = TRUE) & ar(PanelsBack) & pr & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_blink_dir_led_twice_and_switch_off) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & ah(up_off_first_arr$1(ff) = TRUE) & ar(PanelsBack) & pr & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_blink_dir_led_twice_and_switch_off) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & ah(down_off_first_arr$1(ff) = TRUE) & ar(PanelsBack) & pr & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_blink_dir_led_twice_and_switch_off) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & ah(pend_up_off_arr$1(ff) = TRUE) & ar(PanelsBack) & pr & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_blink_dir_led_twice_and_switch_off) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & ah(pend_down_off_arr$1(ff) = TRUE) & ar(PanelsBack) & pr & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_complete_dir_led_blink) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & ah(up_off_first_arr$1(ff) = TRUE) & ar(PanelsBack) & pr & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_complete_dir_led_blink) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & ah(down_off_first_arr$1(ff) = TRUE) & ar(PanelsBack) & pr & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_complete_dir_led_blink) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & ah(pend_up_off_arr$1(ff) = TRUE) & ar(PanelsBack) & pr & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_complete_dir_led_blink) & ff(0) & dd(0) & ah(ddir = button_dir_down) & pr & eh(ddir,_h,AllHyp) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & ah(pend_down_off_arr$1(ff) = TRUE) & ar(PanelsBack) & pr & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+
+    /* 5. Single door boolean-array linking POs (dc(dd = dbutton) & pr closes BOTH branches!) */
+    Operation(Operation_set_door_led) & ff(0) & dd(0) & dc(dd = dbutton) & pr & pr;
+    Operation(Operation_press_door_button) & ff(0) & dd(0) & dc(dd = dbutton) & pr & pr;
+    Operation(Operation_release_door_button) & ff(0) & dd(0) & dc(dd = dbutton) & pr & pr;
+    Operation(Operation_clear_door_led_and_display) & ff(0) & dd(0) & dc(dd = dbutton) & pr & pr;
+    Operation(Operation_press_door_button_and_blink_off) & ff(0) & dd(0) & dc(dd = dbutton) & pr & pr;
+
+    /* 6. Single floor boolean-array linking POs (dc(ff = ffloor) & pr closes BOTH branches!) */
+    Operation(Operation_set_floor_led) & ff(0) & dd(0) & dc(ff = ffloor) & pr & pr;
+    Operation(Operation_blink_floor_led) & ff(0) & dd(0) & dc(ff = ffloor) & pr & pr;
+    Operation(Operation_blink_floor_led_twice_and_keep_on) & ff(0) & dd(0) & dc(ff = ffloor) & pr & pr;
+    Operation(Operation_blink_floor_led_twice_and_switch_off) & ff(0) & dd(0) & dc(ff = ffloor) & pr & pr;
+    Operation(Operation_complete_floor_led_blink) & ff(0) & dd(0) & dc(ff = ffloor) & pr & pr;
+    Operation(Operation_complete_floor_led_blink_and_keep_on) & ff(0) & dd(0) & dc(ff = ffloor) & pr & pr;
+    Operation(Operation_complete_floor_blink_on_and_show_broken) & ff(0) & dd(0) & dc(ff = ffloor) & pr & pr;
+    Operation(Operation_press_floor_button_and_blink_off) & ff(0) & dd(0) & dc(ff = ffloor) & pr & pr;
+
+    /* 7. Operation_clear_floor_request_leds (floor bools + dir override comprehension) */
+    Operation(Operation_clear_floor_request_leds) & ff(0) & dd(0) & dc(ff = ffloor) & pr & pr;
+    Operation(Operation_clear_floor_request_leds) & ff(0) & dd(0) & ar(OverrideOut) & pr & ar(PanelsBack) & pr;
+    Operation(Operation_clear_floor_request_leds) & ff(0) & dd(0) & dc(ff = ffloor) & ar(OverrideIn) & pr & pr & ar(OverrideOut) & pr & ar(PanelsBack) & pr;
+    Operation(Operation_clear_floor_request_leds) & ff(0) & dd(0) & dc(ff = ii) & pr & pr;
+    Operation(Operation_clear_floor_request_leds) & ff(0) & dd(0) & ah(ff : MIN_FLOOR..ii-1) & pr & dd(0) & pr & pr;
+
+    /* 8. step_floor_blink_on & step_floor_blink_on_and_show_broken */
+    Operation(Operation_step_floor_blink_on) & ff(0) & dd(0) & dc(ff = ii) & pr & ah(ff : MIN_FLOOR..ii-1) & pr & ar(OverrideOut) & pr & dd(0) & pr;
+    Operation(Operation_step_floor_blink_on) & ff(0) & dd(0) & ah(ff : MIN_FLOOR..ii-1) & pr & dd(0) & pr & pr;
+    Operation(Operation_step_floor_blink_on) & ff(0) & dd(0) & ml;
+
+    Operation(Operation_step_floor_blink_on_and_show_broken) & ff(0) & dd(0) & dc(ff = ii) & pr & ah(ff : MIN_FLOOR..ii-1) & pr & ar(OverrideOut) & pr & dd(0) & pr;
+    Operation(Operation_step_floor_blink_on_and_show_broken) & ff(0) & dd(0) & ah(ff : MIN_FLOOR..ii-1) & pr & dd(0) & pr & pr;
+    Operation(Operation_step_floor_blink_on_and_show_broken) & ff(0) & dd(0) & ml;
+
+    /* 9. Operation_complete_pending_off (loop init, preservation, end-of-loop) */
+    Operation(Operation_complete_pending_off) & ff(0) & dd(0) & ml;
+    Operation(Operation_complete_pending_off) & ff(0) & dd(0) & dc(ff = ii) & pr & ah(ff : MIN_FLOOR..ii-1) & pr & ar(OverrideOut) & pr & dd(0) & pr & pr;
+    Operation(Operation_complete_pending_off) & ff(0) & dd(0) & dc(ff = ii$1) & pr & ah(ff : MIN_FLOOR..ii$1-1) & pr & ar(OverrideOut) & pr & dd(0) & pr & pr;
+    Operation(Operation_complete_pending_off) & ff(0) & dd(0) & dc(ff = ii$2) & pr & ah(ff : MIN_FLOOR+1..ii$2-1) & pr & ar(OverrideOut) & pr & dd(0) & pr & pr;
+    Operation(Operation_complete_pending_off) & ff(0) & dd(0) & ah(ff : MIN_FLOOR..ii-1) & pr & dd(0) & pr & pr;
+    Operation(Operation_complete_pending_off) & ff(0) & dd(0) & ah(ff : MIN_FLOOR..ii$1-1) & pr & dd(0) & pr & pr;
+    Operation(Operation_complete_pending_off) & ff(0) & dd(0) & ah(ff : MIN_FLOOR+1..ii$2-1) & pr & dd(0) & pr & pr;
+    Operation(Operation_complete_pending_off) & ff(0) & dd(0) & dc(dd = button_door_close) & pr & dd(0) & ah(dd = button_door_open) & pr & dd(0) & pr & pr;
+
+    /* 10. Operation_are_all_leds_inactive */
+    Operation(Operation_are_all_leds_inactive) & ff(0) & dd(0) & ah(not(ff = ii)) & pr & dd(0) & pr;
+    Operation(Operation_are_all_leds_inactive) & ff(0) & dd(0) & ah(not(ff = ii$1)) & pr & dd(0) & pr;
+    Operation(Operation_are_all_leds_inactive) & ff(0) & dd(0) & ah(ff : ii..3) & pr & dd(0) & pr;
+    Operation(Operation_are_all_leds_inactive) & ff(0) & dd(0) & ah(ff : ii$1..3) & pr & dd(0) & pr;
+    Operation(Operation_are_all_leds_inactive) & ff(0) & dd(0) & dc(all_off$2 = TRUE) & ar(PanelsAllOff) & ar(PanelsAllOff) & pr & dd(0) & ar(PanelsBack) & pr & dd(0) & ah(ff : 1..3) & pr & dd(0) & pr
 END &
-THEORY PanelsBack IS
-    /* FLOORS domain-restriction preservation under singleton/comprehension overrides */
+THEORY PanelsDomRestr IS
     binhyp(s <| f = g) & binhyp(a : s) => ((s <| (f <+ {a |-> v})) = (g <+ {a |-> v}));
     binhyp(s <| f = g) & binhyp(d <: s) => ((s <| (f <+ %x.(x : d | v))) = (g <+ %x.(x : d | v)))
+END &
+THEORY PanelsAllOff IS
+    binhyp(f : s --> t) & (v : t) & !(xx).(xx : s => (f(xx) = v)) => (f = s * {v});
+    a & b & c => (TRUE = bool(a & b & c));
+    ((a & b & c) => bfalse) => (FALSE = bool(a & b & c))
+END &
+THEORY OverrideIn IS
+    (k : dom(g)) & (y = g(k)) => (y = (f <+ g)(k));
+    (k : dom(g)) & (g(k) = y) => ((f <+ g)(k) = y)
+END &
+THEORY OverrideOut IS
+    (k : dom(f)) & not(k : dom(g)) & (y = f(k)) => (y = (f <+ g)(k));
+    (k : dom(f)) & not(k : dom(g)) & (f(k) = y) => ((f <+ g)(k) = y)
+END &
+THEORY PanelsBack IS
+    binhyp(not(x = k)) & (x : dom(f)) & (f(x) = g) => ((f <+ {k |-> v})(x) = g);
+    binhyp(not(k = x)) & (x : dom(f)) & (f(x) = g) => ((f <+ {k |-> v})(x) = g);
+    binhyp(not(x = k)) & (x : dom(f)) & (lhs = f(x)) => (lhs = (f <+ {k |-> v})(x));
+    binhyp(not(k = x)) & (x : dom(f)) & (lhs = f(x)) => (lhs = (f <+ {k |-> v})(x));
+
+    binhyp((f <+ {k |-> v})(x) = y) & binhyp(not(x = k)) & (x : dom(f)) => (f(x) = y);
+    binhyp((f <+ {k |-> v})(x) = y) & binhyp(not(k = x)) & (x : dom(f)) => (f(x) = y);
+    binhyp(y = (f <+ {k |-> v})(x)) & binhyp(not(x = k)) & (x : dom(f)) => (f(x) = y);
+    binhyp(y = (f <+ {k |-> v})(x)) & binhyp(not(k = x)) & (x : dom(f)) => (f(x) = y);
+
+    binhyp((a |-> c) : (s * {c} \/ t * {d})) & binhyp(not(c = d)) => (a : s);
+    binhyp((a |-> c) : (s * {c} \/ t * {d})) & binhyp(not(d = c)) => (a : s);
+    binhyp((a |-> d) : (s * {c} \/ t * {d})) & binhyp(not(c = d)) => (a : t);
+    binhyp((a |-> d) : (s * {c} \/ t * {d})) & binhyp(not(d = c)) => (a : t);
+
+    not(k : d) => not(k : dom(%x.(x : d | e)));
+    (a & b => bfalse) => (not(a) or not(b));
+    binhyp(not(a & b)) & a & b => bfalse;
+    binhyp(not((a & b) & c)) & binhyp(a) & b & c => bfalse
 END

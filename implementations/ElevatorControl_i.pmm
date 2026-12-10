@@ -1,0 +1,109 @@
+THEORY User_Pass IS
+    /* 1. Singletons */
+    Operation(Operation_move_travel) & ff(0) & dd(0) & dc(curr_state = moving_up) & pr & dd(0) & ah(curr_state = moving_down) & pr & dd(0) & pr;
+    Operation(Operation_start_travel) & ff(0) & dd(0) & ah(1 <= curr_active_request) & pr & ml;
+    Operation(WellDefinedness_scan_floor_unprocessed) & ff(0) & dd(0) & eh(sub_button_floor_timer$1,_h,Goal) & eh(dom(button_floor_timer),_h,Goal) & eh(FLOORS,_h,Goal) & pr;
+
+    /* 2. Operation_start_maintenance */
+    Operation(Operation_start_maintenance) & ff(0) & dd(0) & dd(0) & dd(0) & ar(CtrlBack) & pr & dd(0) & ar(OverrideIn) & pr & pr;
+    Operation(Operation_start_maintenance) & ff(0) & dd(0) & dd(0) & ar(CtrlBack) & pr & dd(0) & ar(OverrideIn) & pr & pr;
+
+    /* 3. Operation_select_request */
+    Operation(Operation_select_request) & ff(0) & dd(0) & pr & dd(0) & pr;
+    Operation(Operation_select_request) & ff(0) & dd(0) & eh(requests_downwards,_h,AllHyp) & eh(requests_upwards,_h,AllHyp) & eh(sub_internal_requests$1,_h,AllHyp) & eh(sub_up_requests$1,_h,AllHyp) & eh(sub_down_requests$1,_h,AllHyp) & eh(sub_curr_floor$1,_h,AllHyp) & pr;
+    Operation(Operation_select_request) & ff(0) & dd(0) & eh(requests_downwards,_h,AllHyp) & eh(sub_internal_requests$1,_h,AllHyp) & eh(sub_up_requests$1,_h,AllHyp) & eh(sub_down_requests$1,_h,AllHyp) & eh(sub_curr_floor$1,_h,AllHyp) & pr;
+    Operation(Operation_select_request) & ff(0) & dd(0) & eh(requests_upwards,_h,AllHyp) & eh(sub_internal_requests$1,_h,AllHyp) & eh(sub_up_requests$1,_h,AllHyp) & eh(sub_down_requests$1,_h,AllHyp) & eh(sub_curr_floor$1,_h,AllHyp) & pr;
+    Operation(Operation_select_request) & ff(0) & dd(0) & ar(CtrlSetExt) & pr & dd(0) & pr & pr;
+
+    /* 4. Press/Release/Register/Cancel linking & cross-key override POs */
+    Operation(Operation_press_up) & ff(0) & dd(0) & ah(not((ffloor|->button_dir_up) = (ff|->button_dir_down))) & pr & dd(0) & dd(0) & dd(0) & ar(OverrideOut) & pr & dd(0) & ah(button_dir_press(ff|->button_dir_down) = button_press) & ar(CtrlBack) & pr & dd(0) & pr;
+    Operation(Operation_press_up) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & dd(0) & ar(OverrideOut) & pr & dd(0) & ah(button_dir_press(ff|->button_dir_up) = button_press) & ar(CtrlBack) & pr & dd(0) & pr;
+    Operation(Operation_press_up) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & ar(OverrideIn) & pr & pr & dd(0) & ah(button_dir_press(ff|->button_dir_up) = button_press) & ar(CtrlBack) & pr & dd(0) & pr;
+
+    Operation(Operation_press_down) & ff(0) & dd(0) & ah(not((ffloor|->button_dir_down) = (ff|->button_dir_up))) & pr & dd(0) & dd(0) & dd(0) & ar(OverrideOut) & pr & dd(0) & ah(button_dir_press(ff|->button_dir_up) = button_press) & ar(CtrlBack) & pr & dd(0) & pr;
+    Operation(Operation_press_down) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & dd(0) & ar(OverrideOut) & pr & dd(0) & ah(button_dir_press(ff|->button_dir_down) = button_press) & ar(CtrlBack) & pr & dd(0) & pr;
+    Operation(Operation_press_down) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & ar(OverrideIn) & pr & pr & dd(0) & ah(button_dir_press(ff|->button_dir_down) = button_press) & ar(CtrlBack) & pr & dd(0) & pr;
+
+    Operation(Operation_press_internal) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & dd(0) & ar(OverrideOut) & pr & dd(0) & ah(button_floor_press(ff) = button_press) & ar(CtrlBack) & pr & dd(0) & pr;
+    Operation(Operation_press_internal) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & ar(OverrideIn) & pr & pr;
+
+    Operation(Operation_release_up) & ff(0) & dd(0) & ah(not((ffloor|->button_dir_up) = (ff|->button_dir_down))) & pr & dd(0) & dd(0) & dd(0) & ar(OverrideOut) & pr & dd(0) & ah(button_dir_press(ff|->button_dir_down) = button_press) & ar(CtrlBack) & pr & dd(0) & pr;
+    Operation(Operation_release_up) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & dd(0) & ar(OverrideOut) & pr & dd(0) & ah(button_dir_press(ff|->button_dir_up) = button_press) & ar(CtrlBack) & pr & dd(0) & pr;
+
+    Operation(Operation_release_down) & ff(0) & dd(0) & ah(not((ffloor|->button_dir_down) = (ff|->button_dir_up))) & pr & dd(0) & dd(0) & dd(0) & ar(OverrideOut) & pr & dd(0) & ah(button_dir_press(ff|->button_dir_up) = button_press) & ar(CtrlBack) & pr & dd(0) & pr;
+    Operation(Operation_release_down) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & dd(0) & ar(OverrideOut) & pr & dd(0) & ah(button_dir_press(ff|->button_dir_down) = button_press) & ar(CtrlBack) & pr & dd(0) & pr;
+
+    Operation(Operation_release_internal) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & dd(0) & ar(OverrideOut) & pr & dd(0) & ah(button_floor_press(ff) = button_press) & ar(CtrlBack) & pr & dd(0) & pr;
+
+    Operation(Operation_register_up) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_register_down) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_register_internal) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+    Operation(Operation_reject_last_internal_by_time) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+
+    Operation(Operation_cancel_up_by_time) & ff(0) & dd(0) & eh(sub_dir_timer_down$1,_h,Goal) & ah(not((ffloor|->button_dir_up) = (ff|->button_dir_down))) & pr & dd(0) & pr;
+    Operation(Operation_cancel_up_by_time) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & eh(sub_dir_timer_up$1,_h,Goal) & ah(not((ffloor|->button_dir_up) = (ff|->button_dir_up))) & pr & dd(0) & pr;
+    Operation(Operation_cancel_up_by_time) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+
+    Operation(Operation_cancel_down_by_time) & ff(0) & dd(0) & eh(sub_dir_timer_up$1,_h,Goal) & ah(not((ffloor|->button_dir_down) = (ff|->button_dir_up))) & pr & dd(0) & pr;
+    Operation(Operation_cancel_down_by_time) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & eh(sub_dir_timer_down$1,_h,Goal) & ah(not((ffloor|->button_dir_down) = (ff|->button_dir_down))) & pr & dd(0) & pr;
+    Operation(Operation_cancel_down_by_time) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+
+    Operation(Operation_cancel_internal_by_time) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & eh(sub_button_floor_timer$1,_h,Goal) & pr;
+    Operation(Operation_cancel_internal_by_time) & ff(0) & dd(0) & dc(ff = ffloor) & pr & dd(0) & dd(0) & dd(0) & pr & dd(0) & ar(OverrideOut) & pr;
+
+    /* 5. LocalOperations loop preservation (skip End-of-loop index-0 unprovable equalities) */
+    Operation(LocalOperation_clear_all_unprocessed) & ff(0) & dd(0) & ml;
+    Operation(LocalOperation_clear_all_unprocessed) & ff(0) & dd(0) & dc(ff = ii) & pr & dd(0) & ah(ff : MIN_FLOOR..ii-1) & pr & dd(0) & pr;
+
+    Operation(LocalOperation_scan_floor_unprocessed) & ff(0) & dd(0) & ml;
+    Operation(LocalOperation_scan_floor_unprocessed) & ff(0) & dd(0) & ah(ff : ii..MAX_FLOOR) & eh(ii..MAX_FLOOR,_h,Goal) & pr & dd(0) & dd(0) & pr & dd(0) & pr;
+    Operation(LocalOperation_scan_floor_unprocessed) & ff(0) & dd(0) & dc(ff = ii) & ah(ii : ii..MAX_FLOOR) & ml & dd(0) & pr & dd(0) & ah(ff : MIN_FLOOR..ii-1) & pr & dd(0) & pr & pr;
+
+    Operation(LocalOperation_scan_up_unprocessed) & ff(0) & dd(0) & ml;
+    Operation(LocalOperation_scan_up_unprocessed) & ff(0) & dd(0) & ah(ff : ii..MAX_FLOOR-1) & eh(ii..MAX_FLOOR-1,_h,Goal) & pr & dd(0) & dd(0) & pr & dd(0) & pr;
+    Operation(LocalOperation_scan_up_unprocessed) & ff(0) & dd(0) & dc(ff = ii) & ah(ii : ii..MAX_FLOOR-1) & ml & dd(0) & pr & dd(0) & ah(ff : MIN_FLOOR..ii-1) & pr & dd(0) & pr & pr;
+
+    Operation(LocalOperation_scan_down_unprocessed) & ff(0) & dd(0) & ml;
+    Operation(LocalOperation_scan_down_unprocessed) & ff(0) & dd(0) & ah(ff : ii..MAX_FLOOR) & eh(ii..MAX_FLOOR,_h,Goal) & pr & dd(0) & dd(0) & pr & dd(0) & pr;
+    Operation(LocalOperation_scan_down_unprocessed) & ff(0) & dd(0) & dc(ff = ii) & ah(ii : ii..MAX_FLOOR) & ml & dd(0) & pr & dd(0) & ah(ff : MIN_FLOOR+1..ii-1) & pr & dd(0) & pr & pr;
+
+    /* 6. Operation_advance_time: typing & unprocessed bool overrides (fast, zero bare ml) */
+    Operation(Operation_advance_time) & ff(0) & dd(0) & pr & eh(FLOORS,_h,AllHyp) & pr;
+    Operation(Operation_advance_time) & ff(0) & dd(0) & pr & eh(MIN_FLOOR,_h,AllHyp) & eh(MAX_FLOOR,_h,AllHyp) & pr;
+
+    Operation(Operation_advance_time) & ff(0) & dd(0) & dc(SUB_BUTTON_HOLD_LIMIT <= sub_dir_timer_up$1(ff)) & dd(0) & dd(0) & dd(0) & ar(OverrideIn) & pr & pr & pr & dd(0) & ar(OverrideOut) & pr & ar(CtrlBack) & pr & dd(0) & ar(CtrlBack) & ar(OverrideOut) & pr & ar(CtrlBack) & pr;
+    Operation(Operation_advance_time) & ff(0) & dd(0) & dc(SUB_BUTTON_HOLD_LIMIT <= sub_dir_timer_down$1(ff)) & dd(0) & dd(0) & dd(0) & ar(OverrideIn) & pr & pr & pr & dd(0) & ar(OverrideOut) & pr & ar(CtrlBack) & pr & dd(0) & ar(CtrlBack) & ar(OverrideOut) & pr & ar(CtrlBack) & pr;
+    Operation(Operation_advance_time) & ff(0) & dd(0) & dc(SUB_BUTTON_HOLD_LIMIT <= sub_button_floor_timer$1(ff)) & dd(0) & dd(0) & dd(0) & ar(OverrideIn) & pr & pr & pr & dd(0) & ar(OverrideOut) & pr & ar(CtrlBack) & pr & dd(0) & ar(CtrlBack) & ar(OverrideOut) & pr & ar(CtrlBack) & pr
+END &
+THEORY TwoOverrideIn IS
+    (k : dom(g)) & (m : dom(h)) & (g(k) = h(m)) => ((f <+ g)(k) = (l <+ h)(m))
+END &
+THEORY TwoOverrideOut IS
+    (k : dom(f)) & not(k : dom(g)) & (m : dom(l)) & not(m : dom(h)) & (f(k) = l(m)) => ((f <+ g)(k) = (l <+ h)(m))
+END &
+THEORY OverrideIn IS
+    (k : dom(g)) & (y = g(k)) => (y = (f <+ g)(k));
+    (k : dom(g)) & (g(k) = y) => ((f <+ g)(k) = y)
+END &
+THEORY OverrideOut IS
+    (k : dom(f)) & not(k : dom(g)) & (y = f(k)) => (y = (f <+ g)(k));
+    (k : dom(f)) & not(k : dom(g)) & (f(k) = y) => ((f <+ g)(k) = y)
+END &
+THEORY CtrlSetExt IS
+    (a <: s) & (b <: s) & !(xx).(xx : s => (xx : a or xx : b)) => ((a \/ b) = s)
+END &
+THEORY CtrlBack IS
+    binhyp((f <+ d * {FALSE})(k) = TRUE) & (k : d) => bfalse;
+    binhyp(not(x = k)) & (x : dom(f)) & (f(x) = g) => ((f <+ {k |-> v})(x) = g);
+    binhyp(not(k = x)) & (x : dom(f)) & (f(x) = g) => ((f <+ {k |-> v})(x) = g);
+    binhyp(not(x = k)) & (x : dom(f)) & (lhs = f(x)) => (lhs = (f <+ {k |-> v})(x));
+    binhyp(not(k = x)) & (x : dom(f)) & (lhs = f(x)) => (lhs = (f <+ {k |-> v})(x));
+    binhyp((f <+ {k |-> v})(x) = y) & binhyp(not(x = k)) & (x : dom(f)) => (f(x) = y);
+    binhyp((f <+ {k |-> v})(x) = y) & binhyp(not(k = x)) & (x : dom(f)) => (f(x) = y);
+    binhyp(y = (f <+ {k |-> v})(x)) & binhyp(not(x = k)) & (x : dom(f)) => (f(x) = y);
+    binhyp(y = (f <+ {k |-> v})(x)) & binhyp(not(k = x)) & (x : dom(f)) => (f(x) = y);
+    not(k : d) => not(k : dom(%x.(x : d | e)));
+    (a & b => bfalse) => (not(a) or not(b));
+    binhyp(not(a & b)) & a & b => bfalse;
+    binhyp(not((a & b) & c)) & binhyp(a) & b & c => bfalse
+END

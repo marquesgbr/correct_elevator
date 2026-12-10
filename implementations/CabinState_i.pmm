@@ -1,0 +1,4 @@
+THEORY User_Pass IS
+    Operation(Operation_get_first_visited_floor) & ff(0) & pp(rp.1);
+    Operation(Operation_get_last_visited_floor) & ff(0) & pp(rp.1)
+END

@@ -1,0 +1,4 @@
+THEORY User_Pass IS
+    Operation(Operation_move_cabin) & ff(0) & dd(0) & pp(rp.1);
+    Operation(Operation_advance_and_stop) & ff(0) & dd(0) & pp(rp.1)
+END
