@@ -2,7 +2,7 @@
  *
  * Flat composition facade machine (NO INCLUDES clause) bridging
  * ElevatorControl_i to RequestService, CabinDoor and ElevatorTimers while
- * respecting Atelier B bcomp's IMPORTS + SEES visibility rules (D-08 / D-09).
+ * respecting Atelier B bcomp's IMPORTS + SEES visibility rules.
  */
 MACHINE
     ElevatorSubsystems

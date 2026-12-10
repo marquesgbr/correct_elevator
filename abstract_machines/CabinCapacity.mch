@@ -8,7 +8,7 @@ VARIABLES
     exceeds_capacity
 
 INVARIANT
-    curr_weight : NAT &
+    curr_weight : NATURAL &
     exceeds_capacity : BOOL &
     ((curr_weight > MAX_CAPACITY) <=> (exceeds_capacity = TRUE))
 
