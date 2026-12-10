@@ -44,6 +44,9 @@ static void scenario_1_scan_travel(void)
 {
     int32_t floor = 0;
     int32_t active_req = 0;
+    int32_t hist_sz = 0;
+    int32_t hist_first = 0;
+    int32_t hist_last = 0;
     CabinState__CABIN_STATES st = CabinState__rest;
     ElevatorPanels__PANEL_DIR_STATES pdir = ElevatorPanels__panel_dir_inactive;
     ElevatorPanels__BUTTON_LED_STATES led = ElevatorPanels__button_led_inactive;
@@ -81,6 +84,10 @@ static void scenario_1_scan_travel(void)
     ElevatorControl__move_travel();
     CabinState__get_current_floor(&floor);
     assert(floor == 2);
+    CabinState__get_history_size(&hist_sz);
+    CabinState__get_first_visited_floor(&hist_first);
+    CabinState__get_last_visited_floor(&hist_last);
+    assert(hist_sz == 2 && hist_first == 1 && hist_last == 2);
 
     ElevatorControl__stop_at_target();
     CabinState__get_movement_state(&st);
@@ -108,6 +115,10 @@ static void scenario_1_scan_travel(void)
     CabinState__get_movement_state(&st);
     assert(floor == 3);
     assert(st == CabinState__rest);
+    CabinState__get_history_size(&hist_sz);
+    CabinState__get_first_visited_floor(&hist_first);
+    CabinState__get_last_visited_floor(&hist_last);
+    assert(hist_sz == 3 && hist_first == 1 && hist_last == 3);
 
     ElevatorControl__serve_target();
     ElevatorRequests__is_internal_requested(3, &flag);
@@ -307,9 +318,50 @@ static void scenario_6_immediate_door(void)
     printf("  -> OK (immediate open/close verified)\n");
 }
 
+static void scenario_7_floor_history(void)
+{
+    int32_t floor = 0;
+    int32_t hist_sz = 0;
+    int32_t hist_first = 0;
+    int32_t hist_last = 0;
+
+    printf("[Scenario 7] Floor history sliding window (seq of last 5 floors)...\n");
+
+    /* Currently at floor 3 with history [1, 2, 3]. Travel down to floor 1 (adds 2, 1 => [1,2,3,2,1]). */
+    register_and_release_internal(1);
+    ElevatorControl__select_request();
+    ElevatorControl__start_travel();
+    ElevatorControl__move_travel();
+    ElevatorControl__move_travel();
+    CabinState__get_current_floor(&floor);
+    assert(floor == 1);
+    ElevatorControl__stop_at_target();
+    ElevatorControl__serve_target();
+    CabinState__get_history_size(&hist_sz);
+    CabinState__get_first_visited_floor(&hist_first);
+    CabinState__get_last_visited_floor(&hist_last);
+    assert(hist_sz == 5 && hist_first == 1 && hist_last == 1);
+
+    /* Travel up to floor 2: sliding window shifts [1,2,3,2,1] -> [2,3,2,1,2]. */
+    register_and_release_internal(2);
+    ElevatorControl__select_request();
+    ElevatorControl__start_travel();
+    ElevatorControl__move_travel();
+    CabinState__get_current_floor(&floor);
+    assert(floor == 2);
+    ElevatorControl__stop_at_target();
+    ElevatorControl__serve_target();
+    CabinState__get_history_size(&hist_sz);
+    CabinState__get_first_visited_floor(&hist_first);
+    CabinState__get_last_visited_floor(&hist_last);
+    assert(hist_sz == 5 && hist_first == 2 && hist_last == 2);
+
+    printf("  -> OK (size=%d, first=%d, last=%d)\n", hist_sz, hist_first, hist_last);
+}
+
 int main(void)
 {
-    printf("=== correct_elevator C99 B0-generated Simulation ===\n");
+    printf("=== correct_elevator B0-generated Simulation ===\n");
     ElevatorContext__INITIALISATION();
     ElevatorControl__INITIALISATION();
 
@@ -319,7 +371,8 @@ int main(void)
     scenario_4_maintenance();
     scenario_5_broken_timeout_and_recovery();
     scenario_6_immediate_door();
+    scenario_7_floor_history();
 
-    printf("=== ALL 6 SCENARIOS RAN ===\n");
+    printf("RAN ALL SCENARIOS\n");
     return 0;
 }

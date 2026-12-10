@@ -47,6 +47,9 @@ extern void CabinState__get_movement_state(CabinState__CABIN_STATES *res);
 extern void CabinState__get_direction(CabinState__MOVEMENT_DIRECTIONS *res);
 extern void CabinState__is_moving(bool *res);
 extern void CabinState__is_stopped(bool *res);
+extern void CabinState__get_history_size(int32_t *res);
+extern void CabinState__get_last_visited_floor(int32_t *res);
+extern void CabinState__get_first_visited_floor(int32_t *res);
 
 #ifdef __cplusplus
 }
