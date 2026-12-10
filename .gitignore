@@ -15,3 +15,13 @@ abstract_machines/AtelierB
 *.prob
 *.prob2project
 
+# LateX generated files
+*.aux
+*.bbl
+*.blg
+*.fls
+*.log
+*.fdb_latexmk
+*.out
+*.toc
+*.synctex.gz
