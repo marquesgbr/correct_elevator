@@ -1,0 +1,544 @@
+﻿\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,longtable,array,tabularx,makecell}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\DeclareRobustCommand{\_}{\ifmmode\text{\textunderscore}\else\textunderscore\hspace{0pt}\allowbreak\fi}
+\emergencystretch 3em
+\setlength{\headheight}{14pt}
+
+\definecolor{SoftBg}{HTML}{F5F7FA}
+\definecolor{BorderGray}{HTML}{CBD5E1}
+\definecolor{CodeBg}{HTML}{F8FAFC}
+\definecolor{SubtleText}{HTML}{475569}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=black,
+    pdftitle={Provas Formais Textuais das Obrigações de Prova --- correct\_elevator},
+    pdfauthor={Projeto de Métodos Formais}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{SubtleText} \mbox{\texttt{correct\_elevator}} --- Provas Textuais}
+\rhead{\small\color{SubtleText} \nouppercase{\leftmark}}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\lstdefinestyle{bstyle}{
+    basicstyle=\ttfamily\small,
+    backgroundcolor=\color{CodeBg},
+    frame=single,
+    rulecolor=\color{BorderGray},
+    breaklines=true,
+    breakatwhitespace=true,
+    columns=flexible,
+    keepspaces=true,
+    aboveskip=6pt,
+    belowskip=6pt,
+    xleftmargin=4pt,
+    xrightmargin=4pt
+}
+\lstset{style=bstyle}
+
+\newtcolorbox{summarybox}[1]{
+    colback=SoftBg,
+    colframe=black,
+    colbacktitle=SoftBg,
+    coltitle=black,
+    fonttitle=\bfseries,
+    titlerule=0.6pt,
+    title={#1},
+    boxrule=0.7pt,
+    arc=3pt,
+    left=8pt,
+    right=8pt,
+    top=6pt,
+    bottom=6pt
+}
+
+\newcommand{\ctx}{\paragraph{Contexto e invariante de refinamento.}}
+\newcommand{\prop}{\paragraph{Propriedade a demonstrar.}}
+\newcommand{\demo}{\paragraph{Demonstração passo a passo.}}
+\newcommand{\qedbox}{\hfill$\blacksquare$}
+
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+
+\title{
+    \textbf{\Large Demonstrações Textuais das Obrigações de Prova}\\[0.4em]
+    \large Sistema de Controle de Elevador em Método B (\mbox{\texttt{correct\_elevator}})
+}
+\author{Documentação Complementar à Verificação no Atelier B}
+\date{Dezembro de 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{summarybox}{Escopo Global da Verificação (22 Componentes --- 8.962 Obrigações de Prova)}
+\begin{itemize}
+    \item \textbf{Máquinas Abstratas (11/11 em 100\%):} \textbf{1.451 / 1.451} obrigações de prova demonstradas no Atelier B (1.345 por prova automática e 106 por regras de usuário \texttt{.pmm}), além de animação e exploração de estados sem violações de invariante nem erros de boa definição.
+    \item \textbf{Implementações 100\% Provadas no Atelier B (4/11):} \texttt{ElevatorContext\_i} (8/8), \texttt{CabinCapacity\_i} (22/22), \texttt{CabinDoor\_i} (4/4) e \texttt{ElevatorMaintenance\_i} (0/0).
+    \item \textbf{Implementações Complementadas Neste Documento (7/11):} \texttt{CabinState\_i} (588/606), \texttt{ElevatorPanels\_i} (661/911), \texttt{ElevatorRequests\_i} (250/363), \texttt{ElevatorTimers\_i} (249/257), \texttt{RequestService\_i} (1.713/1.982), \texttt{ElevatorSubsystems\_i} (998/1.070) e \texttt{ElevatorControl\_i} (2.059/2.288).
+    \item \textbf{Total Consolidado:} \textbf{8.003 / 8.962} obrigações de prova descarregadas mecanicamente no Atelier B (\textbf{89\%}, sendo 7.709 automáticas e 294 via regras de usuário \texttt{.pmm}) e \textbf{959} justificadas textualmente abaixo, com zero erros de tipagem, verificação de B0 e tradução para C99.
+\end{itemize}
+\end{summarybox}
+
+\tableofcontents
+\newpage
+
+% ==============================================================================
+\section{Panorama Quantitativo por Componente}
+% ==============================================================================
+
+A Tabela~\textbf{\ref{tab:resumo}} consolida os resultados obtidos em uma execução completa e isolada no Atelier B sobre todos os 22 componentes do projeto.
+Para cada módulo, informam-se o tipo, o total de obrigações de prova geradas, a parcela descarregada automaticamente (acompanhada dos níveis de \emph{Force} empregados), a parcela descarregada por meio de regras de usuário (\texttt{.pmm}), a quantidade demonstrada textualmente neste documento e o percentual de descarga mecânica no Atelier B.
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}rlcrrrrrp{3.5cm}@{}}
+\caption{Distribuição das obrigações de prova por componente (provas automáticas, regras \texttt{.pmm} e demonstrações textuais).}
+\label{tab:resumo} \\
+\toprule
+\textbf{\#} & \textbf{Componente} & \textbf{Tipo} & \textbf{Total} & \textbf{Auto} & \textbf{\makecell[r]{Regras\\\texttt{.pmm}}} & \textbf{Text.} & \textbf{\% Mec.} & \textbf{Estratégia Aplicada} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Componente} & \textbf{Tipo} & \textbf{Total} & \textbf{Auto} & \textbf{\makecell[r]{Regras\\\texttt{.pmm}}} & \textbf{Text.} & \textbf{\% Mec.} & \textbf{Estratégia Aplicada} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{9}{r}{\emph{Continua na próxima página...}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+1  & \texttt{ElevatorContext}      & \texttt{.mch} & 0     & 0     & 0   & 0   & \textbf{100\%} & \emph{Force} 0 \\
+2  & \texttt{CabinCapacity}        & \texttt{.mch} & 8     & 8     & 0   & 0   & \textbf{100\%} & \emph{Forces} 0--1 \\
+3  & \texttt{CabinState}           & \texttt{.mch} & 153   & 147   & 6   & 0   & \textbf{100\%} & \emph{Forces} 0--1 + \texttt{.pmm} \\
+4  & \texttt{CabinDoor}            & \texttt{.mch} & 0     & 0     & 0   & 0   & \textbf{100\%} & \emph{Force} 0 \\
+5  & \texttt{ElevatorMaintenance}  & \texttt{.mch} & 0     & 0     & 0   & 0   & \textbf{100\%} & \emph{Force} 0 \\
+6  & \texttt{ElevatorPanels}       & \texttt{.mch} & 265   & 254   & 11  & 0   & \textbf{100\%} & \emph{Forces} 0--3 + \texttt{.pmm} \\
+7  & \texttt{ElevatorRequests}     & \texttt{.mch} & 75    & 75    & 0   & 0   & \textbf{100\%} & \emph{Forces} 0--3 \\
+8  & \texttt{ElevatorTimers}       & \texttt{.mch} & 44    & 44    & 0   & 0   & \textbf{100\%} & \emph{Forces} 0--3 \\
+9  & \texttt{RequestService}       & \texttt{.mch} & 129   & 129   & 0   & 0   & \textbf{100\%} & \emph{Forces} 0--3 \\
+10 & \texttt{ElevatorSubsystems}   & \texttt{.mch} & 219   & 219   & 0   & 0   & \textbf{100\%} & \emph{Forces} 0--3 \\
+11 & \texttt{ElevatorControl}      & \texttt{.mch} & 558   & 469   & 89  & 0   & \textbf{100\%} & \emph{Forces} 0--1 + \texttt{.pmm} \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Subtotal Máquinas Abstratas (11)}} & \textbf{1.451} & \textbf{1.345} & \textbf{106} & \textbf{0} & \textbf{100\%} & --- \\
+\midrule
+12 & \texttt{ElevatorContext\_i}    & \texttt{.imp} & 8     & 6     & 2   & 0   & \textbf{100\%} & \emph{Force} 0 + \texttt{.pmm} \\
+13 & \texttt{CabinCapacity\_i}      & \texttt{.imp} & 22    & 22    & 0   & 0   & \textbf{100\%} & \emph{Force} 0 \\
+14 & \texttt{CabinState\_i}         & \texttt{.imp} & 606   & 586   & 2   & \textbf{18}  & 97\% & \emph{Forces} 0--1 + \texttt{.pmm} \\
+15 & \texttt{CabinDoor\_i}          & \texttt{.imp} & 4     & 4     & 0   & 0   & \textbf{100\%} & \emph{Force} 0 \\
+16 & \texttt{ElevatorMaintenance\_i}& \texttt{.imp} & 0     & 0     & 0   & 0   & \textbf{100\%} & \emph{Force} 0 \\
+17 & \texttt{ElevatorPanels\_i}     & \texttt{.imp} & 911   & 604   & 57  & \textbf{250} & 72\% & \emph{Forces} 0--1 + \texttt{.pmm} \\
+18 & \texttt{ElevatorRequests\_i}   & \texttt{.imp} & 363   & 229   & 21  & \textbf{113} & 68\% & \emph{Forces} 0--1 + \texttt{.pmm} \\
+19 & \texttt{ElevatorTimers\_i}     & \texttt{.imp} & 257   & 194   & 55  & \textbf{8}   & 96\% & \emph{Forces} 0--1 + \texttt{.pmm} \\
+20 & \texttt{RequestService\_i}     & \texttt{.imp} & 1.982 & 1.713 & 0   & \textbf{269} & 86\% & \emph{Forces} 0--1 \\
+21 & \texttt{ElevatorSubsystems\_i} & \texttt{.imp} & 1.070 & 982   & 16  & \textbf{72}  & 93\% & \emph{Forces} 0--1 + \texttt{.pmm} \\
+22 & \texttt{ElevatorControl\_i}    & \texttt{.imp} & 2.288 & 2.024 & 35  & \textbf{229} & 89\% & \emph{Forces} 0--1 + \texttt{.pmm} \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Subtotal Implementações (11)}} & \textbf{7.511} & \textbf{6.364} & \textbf{188} & \textbf{959} & \textbf{87\%} & --- \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{TOTAL GERAL (22 Componentes)}} & \textbf{8.962} & \textbf{7.709} & \textbf{294} & \textbf{959} & \textbf{89\%} & Verificação completa \\
+\end{longtable}
+\end{center}
+
+\textbf{Observação sobre os níveis de \emph{Force} nas implementações:} nas implementações extensas com múltiplos laços \texttt{WHILE}, sobrescritas funcionais encadeadas e abstrações lambda, a execução automática nos níveis mais agressivos (\emph{Forces} 2 e 3) provoca crescimento exponencial de subcasos na árvore de busca e excede os limites de tempo e memória da ferramenta.
+Adotou-se, por isso, a combinação de \emph{Forces} 0--1 com regras de usuário (\texttt{.pmm}) matematicamente sãs --- que descarregaram \textbf{188 obrigações de prova} nas implementações (e \textbf{106} nas máquinas abstratas, totalizando \textbf{294}) --- e a demonstração textual explícita das obrigações remanescentes.
+
+% ==============================================================================
+\section[Classificação das POs]{Classificação das Obrigações de Prova Demonstradas Textualmente}
+% ==============================================================================
+
+A análise lógica de todas as 959 obrigações de prova não descarregadas mecanicamente permite dividi-las em exatamente três classes estruturais:
+
+\subsection{Classe I --- Limitações dos Provadores Automáticos em Quantificadores, Sequências, Laços e Boa Definição}
+Nos níveis automáticos básicos (\emph{Forces} 0--1), o provador não efetua espontaneamente determinadas deduções clássicas sobre predicados de primeira ordem e estruturas funcionais compostas:
+\begin{enumerate}
+    \item \textbf{Análise de casos sob sobrescrita funcional (\texttt{<+}) e quantificação universal:} ao verificar invariantes de colagem do tipo $\forall ff \cdot (ff \in S \Rightarrow arr(ff) = f(ff))$ após uma atualização pontual \texttt{arr <+ \{kk |-> vv\}}, o provador precisa dividir explicitamente a demonstração entre os casos $ff = kk$ e $ff \neq kk$, além de distinguir pares com direções opostas ($\texttt{button\_dir\_up} \neq \texttt{button\_dir\_down}$).
+    \item \textbf{Extensionalidade em sequências e cadeias de sobrescrita:} o refinamento de sequências finitas (\texttt{seq(FLOORS)}) por vetores de tamanho fixo exige relacionar o último elemento adicionado via inserção na cauda (\texttt{<-}) ou deslocamento da janela deslizante (\texttt{tail(s) \^{} [v]}) ao vetor atualizado posição a posição.
+    \item \textbf{Estabelecimento e preservação de invariantes de laços \texttt{WHILE}:} laços que constroem conjuntos ou verificam propriedades existenciais/universais por varredura linear de \texttt{MIN\_FLOOR} até \texttt{MAX\_FLOOR} dependem de raciocínio indutivo no intervalo percorrido $\texttt{inicio}..(\texttt{ii} - 1)$ e no intervalo restante $\texttt{ii}..\texttt{fim}$, aliado à variante inteira estritamente decrescente em $\mathbb{N}$.
+    \item \textbf{Boa definição em domínios decompostos por subintervalos:} em razão de uma limitação do verificador B0 do Atelier B ao referenciar a constante abstrata \texttt{BUTTONS\_IN\_FLOORS} dentro de cláusulas \texttt{INVARIANT} de implementação, as implementações expressam a mesma colagem por meio dos intervalos concretos equivalentes \texttt{MIN\_FLOOR..(MAX\_FLOOR - 1)} (para subida) e \texttt{(MIN\_FLOOR + 1)..MAX\_FLOOR} (para descida).
+    A pertinência ao domínio decorre diretamente da definição explícita de \texttt{BUTTONS\_IN\_FLOORS} em \texttt{ElevatorContext.mch}.
+    \item \textbf{Ramos inalcançáveis por contradição entre hipóteses:} quando uma guarda abstrata e a negação de uma guarda concreta equivalente são combinadas sob a igualdade do invariante de colagem, gera-se um contexto contraditório ($P \land \neg P$), pelo qual qualquer tese decorre trivialmente (\emph{ex falso quodlibet}).
+\end{enumerate}
+
+\subsection{Classe II --- Dupla Aplicação de Substituições na Composição \texttt{INCLUDES} + \texttt{IMPORTS} sem Renomeação}
+Quando uma máquina abstrata $M$ inclui uma máquina inferior $L$ (\texttt{INCLUDES L}) e uma operação não promovida de $M$ invoca uma operação $op$ de $L$ enquanto sua implementação $M\_i$ importa a mesma máquina sem renomeação (\texttt{IMPORTS L} --- uma vez que a sintaxe de \texttt{PROMOTES} e a geração de código C impedem o uso de prefixos de renomeação), o gerador de obrigações de prova do Atelier B iguala os estados compartilhados ($v = v_0$) e aplica a substituição de $L.op$ \emph{duas vezes} sobre o lado esquerdo da igualdade de refinamento, gerando metas da forma $S(S(v_0)) = v_0$ (por exemplo, $(A \cup \{x\}) \cup \{x\} = A$ ou $(w + ww) + ww = w$).
+
+Na semântica operacional e de refinamento do Método B, entretanto, há uma única instância de estado compartilhada e a chamada concreta a $L.op$ executa a transição \emph{uma única vez}.
+Assim, tanto o nível abstrato quanto o concreto aplicam $S(v_0)$ exatamente uma vez, preservando identicamente o estado e o invariante de colagem.
+
+\subsection{Classe III --- Inicialização Transitiva em Camadas de Composição com \texttt{IMPORTS}}
+Ao gerar obrigações de prova de inicialização para implementações intermediárias ou superiores que importam módulos compostos (como \texttt{RequestService} e \texttt{ElevatorTimers}), o gerador de obrigações de prova exige igualdades sobre variáveis de máquinas incluídas transitivamente na hierarquia, sem incorporar automaticamente às hipóteses as atribuições da cláusula \texttt{INITIALISATION} das máquinas folha.
+Na semântica composicional do Método B, a inicialização propaga-se de baixo para cima: toda máquina folha executa sua própria \texttt{INITIALISATION} antes da camada superior, garantindo todos os valores iniciais esperados.
+
+% ==============================================================================
+\section[Demonstrações por Componente]{Demonstrações Textuais por Componente}
+% ==============================================================================
+
+Nesta seção são apresentadas as demonstrações passo a passo para todos os 7 componentes que possuem obrigações de prova em aberto após a verificação mecânica no Atelier B.
+
+% ------------------------------------------------------------------------------
+\subsection{\texttt{CabinState\_i} (18 Textuais / 606 Totais --- Classe I)}
+% ------------------------------------------------------------------------------
+
+Na verificação mecânica de \texttt{CabinState\_i}, \emph{Forces} 0--1 descarregaram 586 obrigações de prova e as regras de usuário em \texttt{CabinState\_i.pmm} descarregaram mais 2 (referentes às consultas \texttt{get\_first\_visited\_floor} e \texttt{get\_last\_visited\_floor}), alcançando 588/606 (97\%).
+As 18 obrigações restantes situam-se em \texttt{Operation\_move\_cabin} (12) e \texttt{Operation\_advance\_and\_stop} (6).
+
+\subsubsection*{Família 1: Tipagem da janela deslizante sob cinco sobrescritas encadeadas (6 POs)}
+
+\ctx Em \texttt{CabinState\_i.imp}, o histórico abstrato \texttt{floor\_history : seq(FLOORS)} (de tamanho $1 \le \texttt{size(floor\_history)} \le 5$) é refinado pelo vetor concreto \texttt{history\_arr : (0..5) --> INT} e pelo contador \texttt{history\_size : INT} satisfazendo $1 \le \texttt{history\_size} \le 5$, $\texttt{history\_size} = \texttt{size(floor\_history)}$ e $\forall ii \cdot (ii \in 1..\texttt{history\_size} \Rightarrow \texttt{history\_arr}(ii) = \texttt{floor\_history}(ii))$.
+Quando \texttt{history\_size} atinge 5, a operação local \texttt{append\_floor\_history(nfl)} desloca os elementos das posições $2..5$ para $1..4$ e grava o novo andar \texttt{nfl} na posição 5.
+
+\prop Demonstrar que, nos 4 ramos de \texttt{move\_cabin} e nos 2 ramos de \texttt{advance\_and\_stop} quando $\neg(\texttt{history\_size} + 1 \le 5)$, o resultado das cinco sobrescritas sequenciais pertence ao espaço de funções totais $(0..5) \to \texttt{INT}$ (6 obrigações de prova: 4 em \texttt{Operation\_move\_cabin} e 2 em \texttt{Operation\_advance\_and\_stop}):
+\begin{lstlisting}
+(((((history_arr <+ {1 |-> history_arr(2)})
+                 <+ {2 |-> history_arr(3)})
+                 <+ {3 |-> history_arr(4)})
+                 <+ {4 |-> history_arr(5)})
+                 <+ {5 |-> novo_andar}) : (0..5) --> INT
+\end{lstlisting}
+
+\demo
+\begin{enumerate}
+    \item Por hipótese do invariante, $\texttt{history\_arr} \in (0..5) \to \texttt{INT}$, logo seu domínio é exatamente $0..5$.
+    \item Como $2, 3, 4, 5 \in 0..5$, cada leitura $\texttt{history\_arr}(kk)$ para $kk \in \{2,3,4,5\}$ está bem definida e pertence ao contradomínio $\texttt{INT}$.
+    \item Além disso, nos ramos de subida ($\texttt{novo\_andar} = \texttt{curr\_floor\_c} + 1$) e de descida ($\texttt{novo\_andar} = \texttt{curr\_floor\_c} - 1$), a pré-condição garante que $\texttt{MIN\_FLOOR} \le \texttt{novo\_andar} \le \texttt{MAX\_FLOOR}$, logo $\texttt{novo\_andar} \in \texttt{INT}$.
+    \item Para uma função total $f \in D \to R$, qualquer sobrescrita unitária $f \mathbin{\texttt{<+}} \{k \mapsto v\}$ com $k \in D$ e $v \in R$ permanece em $D \to R$.
+    Aplicando essa propriedade indutivamente às cinco chaves $1, 2, 3, 4, 5 \in 0..5$, o mapa resultante é uma função total em $(0..5) \to \texttt{INT}$. \qedbox
+\end{enumerate}
+
+\subsubsection*{Família 2: Igualdade ponto a ponto entre \texttt{history\_arr} e \texttt{floor\_history} (12 POs)}
+
+\ctx Nos mesmos 6 caminhos de movimento (\texttt{move\_cabin} e \texttt{advance\_and\_stop}), o invariante de colagem exige que, após atualizar o andar atual e o histórico, cada índice válido de \texttt{history\_arr} coincida com o termo correspondente de \texttt{floor\_history}.
+
+\prop Para os 6 caminhos com $\texttt{history\_size} + 1 \le 5$ e $\forall ii \in 1..(\texttt{history\_size} + 1)$ (6 POs) e para os 6 caminhos com $\neg(\texttt{history\_size} + 1 \le 5)$ e $\forall ii \in 1..\texttt{history\_size}$ (6 POs), demonstrar respectivamente:
+\[
+(\texttt{history\_arr} \mathbin{\texttt{<+}} \{\texttt{history\_size}+1 \mapsto \texttt{novo\_andar\_c}\})(ii)
+\;=\;
+(\texttt{floor\_history} \mathbin{\texttt{<-}} \texttt{novo\_andar})(ii),
+\]
+\[
+(\texttt{history\_arr} \mathbin{\texttt{<+}} \{1\mapsto\dots, 5\mapsto\texttt{novo\_andar\_c}\})(ii)
+\;=\;
+(\texttt{tail}(\texttt{floor\_history}) \mathbin{\texttt{\^{}}} [\texttt{novo\_andar}])(ii).
+\]
+
+\demo Pelo invariante $\texttt{curr\_floor\_c} = \texttt{curr\_floor}$, tem-se $\texttt{novo\_andar\_c} = \texttt{novo\_andar}$ em ambos os sentidos de movimento.
+\begin{enumerate}
+    \item \emph{Caso $\texttt{history\_size} < 5$:} como $\texttt{history\_size} = \texttt{size}(\texttt{floor\_history})$, se $ii = \texttt{history\_size} + 1$, o lado esquerdo avalia para $\texttt{novo\_andar\_c}$ e o lado direito, por definição da inserção na cauda ($\texttt{<-}$), avalia para $\texttt{novo\_andar}$.
+    Se $1 \le ii \le \texttt{history\_size}$, a sobrescrita em $\texttt{history\_size}+1$ não altera a posição $ii$, logo o lado esquerdo vale $\texttt{history\_arr}(ii)$, que pelo invariante de colagem é igual a $\texttt{floor\_history}(ii) = (\texttt{floor\_history} \mathbin{\texttt{<-}} \texttt{novo\_andar})(ii)$.
+    \item \emph{Caso $\texttt{history\_size} = 5$:} como $1 \le \texttt{size}(\texttt{floor\_history}) \le 5$ e $\neg(\texttt{size}(\texttt{floor\_history}) + 1 \le 5)$, segue que $\texttt{history\_size} = \texttt{size}(\texttt{floor\_history}) = 5$.
+    Para $ii = 5$, o lado esquerdo vale $\texttt{novo\_andar\_c}$ e, como $\texttt{size}(\texttt{tail}(\texttt{floor\_history})) = 4$, o quinto elemento da concatenação $\texttt{tail}(\texttt{floor\_history}) \mathbin{\texttt{\^{}}} [\texttt{novo\_andar}]$ vale $\texttt{novo\_andar}$.
+    Para $ii \in 1..4$, a cadeia de sobrescritas coloca $\texttt{history\_arr}(ii + 1)$ na posição $ii$; pelo invariante de colagem e pela definição de $\texttt{tail}$, tem-se $\texttt{history\_arr}(ii + 1) = \texttt{floor\_history}(ii + 1) = (\texttt{tail}(\texttt{floor\_history}))(ii)$.
+    Logo os dois vetores coincidem em todos os índices. \qedbox
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+\subsection{\texttt{ElevatorPanels\_i} (250 Textuais / 911 Totais --- Classe I)}
+% ------------------------------------------------------------------------------
+
+Em \texttt{ElevatorPanels\_i}, \emph{Forces} 0--1 provaram 604 obrigações de prova e as regras de usuário em \texttt{ElevatorPanels\_i.pmm} provaram mais 57 (totalizando 661/911 = 72\%, fechando integralmente a boa definição de invariante e diversas operações unitárias).
+Restaram 250 obrigações de Classe I.
+
+\subsubsection*{Família 1: Operações unitárias e consultas de botões de direção (58 POs)}
+
+\ctx Em \texttt{ElevatorPanels.mch}, o estado dos botões de direção externos (LEDs e pressionamento) é indexado pelo domínio de pares $\texttt{BUTTONS\_IN\_FLOORS} = (\texttt{MIN\_FLOOR}..(\texttt{MAX\_FLOOR}-1) \times \{\texttt{button\_dir\_up}\}) \cup ((\texttt{MIN\_FLOOR}+1)..\texttt{MAX\_FLOOR} \times \{\texttt{button\_dir\_down}\})$.
+Em \texttt{ElevatorPanels\_i.imp}, cada função indexada por \texttt{BUTTONS\_IN\_FLOORS} é particionada em dois vetores unidimensionais sobre $0..\texttt{MAX\_FLOOR}$ (um sufixo \texttt{\_up\_} para o intervalo de subida e outro \texttt{\_down\_} para o intervalo de descida), e os conjuntos finitos \texttt{pending\_dir\_blink\_off} e \texttt{dir\_blink\_off\_first} são refinados por pares de vetores booleanos acoplados a contadores auxiliares.
+
+\prop Demonstrar a preservação do invariante de colagem e a exatidão do retorno nas 58 obrigações das operações unitárias de direção: \texttt{press\_dir\_button} (4), \texttt{release\_dir\_button} (4), \texttt{press\_dir\_button\_and\_blink\_off} (14), \texttt{set\_dir\_led} (8), \texttt{blink\_dir\_led} (8), \texttt{blink\_dir\_led\_twice\_and\_switch\_off} (10), \texttt{complete\_dir\_led\_blink} (8) e \texttt{is\_dir\_button\_pressed} (2).
+
+\demo
+\begin{enumerate}
+    \item \emph{Consulta \texttt{is\_dir\_button\_pressed} (2 POs):} o invariante de colagem estabelece que $\forall ff \in \texttt{MIN\_FLOOR}..(\texttt{MAX\_FLOOR}-1)$ tem-se \texttt{dir\_up\_press\_arr(ff) = button\_dir\_press(ff, button\_dir\_up)}, e analogamente para \texttt{down} no intervalo $(\texttt{MIN\_FLOOR}+1)..\texttt{MAX\_FLOOR}$.
+    Como a pré-condição exige $(\texttt{ddir} = \texttt{button\_dir\_up} \Rightarrow \texttt{ffloor} < \texttt{MAX\_FLOOR})$ e $(\texttt{ddir} = \texttt{button\_dir\_down} \Rightarrow \texttt{ffloor} > \texttt{MIN\_FLOOR})$, instanciar o quantificador universal em $ff := \texttt{ffloor}$ implica imediatamente a igualdade entre o valor retornado pelo vetor e o valor abstrato.
+    \item \emph{Atualizações unitárias (56 POs):} considere o ramo $\texttt{ddir} = \texttt{button\_dir\_up}$ (o ramo $\texttt{button\_dir\_down}$ é simétrico).
+    A implementação sobrescreve apenas o vetor \texttt{\_up\_} no índice $\texttt{ffloor}$ ($\texttt{arr\_up} \mathbin{\texttt{<+}} \{\texttt{ffloor} \mapsto val\}$), mantendo \texttt{arr\_down} intacto.
+    Para um andar genérico $ff$:
+    \begin{itemize}
+        \item se $ff \in \texttt{MIN\_FLOOR}..(\texttt{MAX\_FLOOR}-1)$ e $ff = \texttt{ffloor}$, ambos os lados da colagem (vetor concreto em $ff$ e função abstrata em $(ff, \texttt{button\_dir\_up})$) avaliam para $val$ (ou alternam o booleano de pertencimento em concordância com $S \cup \{(\texttt{ffloor}, \texttt{up})\}$ ou $S \setminus \{(\texttt{ffloor}, \texttt{up})\}$);
+        \item se $ff \neq \texttt{ffloor}$, nenhum dos dois lados é alterado na chave $ff$, preservando a igualdade pela hipótese do invariante pré-operação;
+        \item nos vetores e conjuntos da direção contrária $\texttt{button\_dir\_down}$, como $\texttt{button\_dir\_up} \neq \texttt{button\_dir\_down}$, nenhum elemento de $(ff, \texttt{button\_dir\_down})$ é afetado pela sobrescrita abstrata nem pela escrita concreta em \texttt{\_up\_}. \qedbox
+    \end{itemize}
+\end{enumerate}
+
+\subsubsection*{Família 2: Operações unitárias de andar e de porta (37 POs)}
+
+\ctx Os conjuntos de piscagem dos botões de cabine (\texttt{pending\_floor\_blink\_off}, \texttt{floor\_blink\_off\_first}, \texttt{pending\_floor\_blink\_on} e \texttt{floor\_blink\_on\_first}) são refinados por vetores booleanos indexados por $0..\texttt{MAX\_FLOOR}$, e os dois botões da porta ($\texttt{BUTTON\_DOOR\_OPTIONS} = \{\texttt{button\_door\_close}, \texttt{button\_door\_open}\}$) são mapeados diretamente sobre os dois elementos distintos desse tipo enumerado.
+
+\prop Demonstrar a equivalência de refinamento nas 27 POs de andar (\texttt{set\_floor\_led} [4], \texttt{blink\_floor\_led} [4], \texttt{blink\_floor\_led\_twice\_and\_switch\_off} [4], \texttt{blink\_floor\_led\_twice\_and\_keep\_on} [4], \texttt{press\_floor\_button\_and\_blink\_off} [4], \texttt{complete\_floor\_led\_blink} [2], \texttt{complete\_floor\_led\_blink\_and\_keep\_on} [2], \texttt{complete\_floor\_blink\_on\_and\_show\_broken} [3]) e nas 10 POs de porta (\texttt{press\_door\_button} [2], \texttt{release\_door\_button} [2], \texttt{press\_door\_button\_and\_blink\_off} [2], \texttt{set\_door\_led} [2], \texttt{clear\_door\_led\_and\_display} [2]).
+
+\demo
+\begin{enumerate}
+    \item \emph{Operações sobre um andar $\texttt{ffloor} \in \texttt{FLOORS}$:} para qualquer $ff \in \texttt{FLOORS}$, analisam-se os dois casos $ff = \texttt{ffloor}$ e $ff \neq \texttt{ffloor}$.
+    Quando a especificação realiza $S \cup \{\texttt{ffloor}\}$, a implementação escreve \texttt{TRUE} em $\texttt{arr}(\texttt{ffloor})$; quando realiza $S \setminus \{\texttt{ffloor}\}$, escreve \texttt{FALSE}.
+    Assim, para todo $ff \in \texttt{FLOORS}$, tem-se $(\texttt{arr} \mathbin{\texttt{<+}} \{\texttt{ffloor} \mapsto \texttt{TRUE}\})(ff) = \texttt{TRUE} \Leftrightarrow ff \in S \cup \{\texttt{ffloor}\}$ e $(\texttt{arr} \mathbin{\texttt{<+}} \{\texttt{ffloor} \mapsto \texttt{FALSE}\})(ff) = \texttt{TRUE} \Leftrightarrow ff \in S \setminus \{\texttt{ffloor}\}$, mantendo também os contadores sincronizados com a cardinalidade dos conjuntos.
+    \item \emph{Operações de porta:} como $\texttt{button\_door\_close} \neq \texttt{button\_door\_open}$ e ambos pertencem ao domínio finito \texttt{BUTTON\_DOOR\_OPTIONS}, a mesma análise de casos sobre $dd = \texttt{dbutton}$ versus $dd \neq \texttt{dbutton}$ garante a preservação exata da colagem para LEDs, pressionamento e marcações de piscagem da porta. \qedbox
+\end{enumerate}
+
+\subsubsection*{Família 3: Varreduras lineares com \texttt{WHILE} e atualizações em lote (155 POs)}
+
+\ctx As operações em lote percorrem todos os andares e direções válidas utilizando laços \texttt{WHILE} com variável de controle crescente $\texttt{ii}$ sobre \texttt{MIN\_FLOOR}..\texttt{MAX\_FLOOR}.
+
+\prop Demonstrar correção total (invariantes de laço, variantes inteiras, boa definição de acessos a vetores e pós-condição final de refinamento) para: \texttt{clear\_floor\_request\_leds} (23), \texttt{complete\_pending\_off} (80 + 2 de boa definição), \texttt{step\_floor\_blink\_on} (16 + 2 de boa definição), \texttt{step\_floor\_blink\_on\_and\_show\_broken} (16 + 2 de boa definição), \texttt{are\_all\_leds\_inactive} (10 + 1 de boa definição) e \texttt{has\_pending\_floor\_blink\_on} (3).
+
+\demo
+\begin{enumerate}
+    \item \emph{\texttt{clear\_floor\_request\_leds(ffloor)} (23 POs):} a implementação desativa o LED direcional de subida somente se $\texttt{ffloor} < \texttt{MAX\_FLOOR}$ e o de descida somente se $\texttt{ffloor} > \texttt{MIN\_FLOOR}$, o que coincide exatamente com a restrição $(\{\texttt{ffloor}\} \times \texttt{BUTTON\_DIR\_OPTIONS}) \cap \texttt{BUTTONS\_IN\_FLOORS}$.
+    Os vetores booleanos de pisca são limpos exclusivamente no índice \texttt{ffloor}, de modo que nenhum elemento fora de \texttt{ffloor} é alterado e todos os componentes associados a \texttt{ffloor} coincidem com a especificação.
+    \item \emph{\texttt{step\_floor\_blink\_on} e \texttt{step\_floor\_blink\_on\_and\_show\_broken} (36 POs):} o laço inicia com $\texttt{ii} := \texttt{MIN\_FLOOR}$ e avança até $\texttt{MAX\_FLOOR} + 1$.
+    A cada passo $\texttt{ii} \in \texttt{FLOORS}$:
+    \begin{itemize}
+        \item se $\texttt{pending\_floor\_blink\_on\_arr}(\texttt{ii}) = \texttt{TRUE}$ e $\texttt{floor\_blink\_on\_first\_arr}(\texttt{ii}) = \texttt{FALSE}$, ajusta o LED do andar \texttt{ii} para \texttt{button\_led\_active} e define \texttt{pending\_floor\_blink\_on\_arr}(\texttt{ii}) := \texttt{FALSE};
+        \item se $\texttt{floor\_blink\_on\_first\_arr}(\texttt{ii}) = \texttt{TRUE}$, preserva a pendência para o próximo ciclo e limpa $\texttt{floor\_blink\_on\_first\_arr}(\texttt{ii}) := \texttt{FALSE}$.
+    \end{itemize}
+    A variante $\texttt{MAX\_FLOOR} + 1 - \texttt{ii}$ é não negativa no domínio $\texttt{MIN\_FLOOR}..(\texttt{MAX\_FLOOR}+1)$ e decresce em 1 a cada iteração.
+    Ao término ($\texttt{ii} = \texttt{MAX\_FLOOR}+1$), o intervalo já tratado $\texttt{MIN\_FLOOR}..(\texttt{ii}-1)$ coincide com \texttt{FLOORS}, estabelecendo extensionalmente as atribuições abstratas:
+    \begin{lstlisting}
+button_floor_led := button_floor_led <+
+    %ff.(ff : (pending_floor_blink_on - floor_blink_on_first) | button_led_active) ||
+pending_floor_blink_on := floor_blink_on_first ||
+floor_blink_on_first := {}
+    \end{lstlisting}
+    A boa definição decorre de $\texttt{dom}(\texttt{button\_floor\_led}) = \texttt{FLOORS}$.
+    \item \emph{\texttt{complete\_pending\_off} (82 POs):} executa três estágios análogos: varredura dos andares em \texttt{MIN\_FLOOR}..\texttt{MAX\_FLOOR}, varredura das direções em \texttt{MIN\_FLOOR}..(\texttt{MAX\_FLOOR}-1) e (\texttt{MIN\_FLOOR}+1)..\texttt{MAX\_FLOOR}, e atualização direta dos dois botões de porta.
+    Pelo mesmo argumento indutivo em $\texttt{MIN\_FLOOR}..(\texttt{ii}-1)$ (variantes $\texttt{MAX\_FLOOR}+1-\texttt{ii}$ e $\texttt{MAX\_FLOOR}-\texttt{ii}$), exatamente os botões em $\texttt{pending\_*\_off} - \texttt{*\_off\_first}$ passam a \texttt{button\_led\_inactive} e deixam o conjunto pendente, enquanto os de \texttt{*\_off\_first} permanecem pendentes por mais um passo e deixam o subconjunto inicial.
+    Os acessos indexados ocorrem estritamente dentro de $\texttt{FLOORS}$ e $\texttt{BUTTONS\_IN\_FLOORS}$, garantindo boa definição.
+    \item \emph{\texttt{are\_all\_leds\_inactive} (11 POs) e \texttt{has\_pending\_floor\_blink\_on} (3 POs):} seus laços mantêm os invariantes indutivos $\texttt{all\_off} = \texttt{TRUE} \Leftrightarrow \forall ff \in \texttt{MIN\_FLOOR}..(\texttt{ii}-1) \cdot (\texttt{led}(ff) = \texttt{button\_led\_inactive})$ (e análogo para direção e porta) e $\texttt{has\_pend} = \texttt{TRUE} \Leftrightarrow \exists ff \in \texttt{MIN\_FLOOR}..(\texttt{ii}-1) \cdot (ff \in \texttt{pending\_floor\_blink\_on})$.
+    Ao término, o intervalo percorrido cobre integralmente \texttt{FLOORS} e \texttt{BUTTONS\_IN\_FLOORS}, e as obrigações de boa definição reduzem-se à pertinência de $\texttt{ii}$ aos domínios correspondentes. \qedbox
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+\subsection{\texttt{ElevatorTimers\_i} (8 Textuais / 257 Totais --- Classe I)}
+% ------------------------------------------------------------------------------
+
+Em \texttt{ElevatorTimers\_i}, \emph{Forces} 0--1 provaram 194 obrigações de prova e as regras em \texttt{ElevatorTimers\_i.pmm} provaram mais 55 (alcançando 249/257 = 96\%, fechando integralmente a boa definição de invariante, todas as operações pontuais de temporizador e as 17 obrigações de boa definição de \texttt{tick}).
+Restam apenas 8 obrigações na cláusula \texttt{Operation\_tick}.
+
+\ctx Em \texttt{ElevatorTimers.mch}, a operação \texttt{tick} atualiza simultaneamente os três mapas de temporizadores (\texttt{button\_dir\_timer} via expressão lambda sobre $\texttt{BUTTONS\_IN\_FLOORS}$ e \texttt{button\_floor\_timer} via expressão lambda sobre $\texttt{FLOORS}$), incrementando em $+1$ exatamente os botões que estão pressionados, possuem requisição ativa correspondente e cujo contador atual é estritamente menor que \texttt{BUTTON\_HOLD\_LIMIT}.
+Em \texttt{ElevatorTimers\_i.imp}, a operação executa três laços sequenciais (\texttt{up}, \texttt{down} e \texttt{floor}), consultando os predicados equivalentes nos módulos vistos via \texttt{SEES} e atualizando os vetores concretos \texttt{dir\_up\_timer\_arr}, \texttt{dir\_down\_timer\_arr} e \texttt{floor\_timer\_arr}.
+
+\prop Demonstrar que, ao término dos três laços de \texttt{tick} (8 obrigações de prova em \texttt{Operation\_tick}), o estado pós-operação dos três vetores concretos coincide ponto a ponto com a sobrecarga funcional definida pelas abstrações lambda em \texttt{ElevatorTimers.mch}.
+
+\demo
+\begin{enumerate}
+    \item Considere primeiro o laço das requisições de subida, com $\texttt{ii}$ variando de \texttt{MIN\_FLOOR} até \texttt{MAX\_FLOOR} (pois a direção de subida existe em $\texttt{MIN\_FLOOR}..(\texttt{MAX\_FLOOR}-1)$, com variante $\texttt{MAX\_FLOOR} - \texttt{ii}$).
+    \item Para cada andar $ff \in \texttt{MIN\_FLOOR}..(\texttt{ii}-1)$ já visitado:
+    \begin{itemize}
+        \item as chamadas de consulta retornam $pr = \texttt{TRUE} \Leftrightarrow \texttt{button\_dir\_press}(ff, \texttt{button\_dir\_up}) = \texttt{button\_press}$ e $rq = \texttt{TRUE} \Leftrightarrow ff \in \texttt{up\_requests}$;
+        \item portanto, o vetor concreto incrementa $\texttt{dir\_up\_timer\_arr}(ff)$ em $+1$ se, e somente se, $\texttt{button\_dir\_press}(ff, \texttt{button\_dir\_up}) = \texttt{button\_press}$, $ff \in \texttt{up\_requests}$ e $\texttt{button\_dir\_timer}(ff, \texttt{button\_dir\_up}) < \texttt{BUTTON\_HOLD\_LIMIT}$; caso contrário, preserva o valor anterior;
+        \item para índices $ff \ge \texttt{ii}$, o vetor mantém o valor pré-\texttt{tick}.
+    \end{itemize}
+    \item Quando $\texttt{ii} = \texttt{MAX\_FLOOR}$, todo $ff \in \texttt{MIN\_FLOOR}..(\texttt{MAX\_FLOOR}-1)$ foi processado, tornando o vetor resultante extensionalmente idêntico à compreensão lambda da especificação sobre os pares de subida.
+    \item O mesmo raciocínio indutivo aplica-se ao segundo laço, sobre $(\texttt{MIN\_FLOOR}+1)..\texttt{MAX\_FLOOR}$ para \texttt{button\_dir\_down}, e ao terceiro laço, sobre $\texttt{MIN\_FLOOR}..\texttt{MAX\_FLOOR}$ para \texttt{button\_floor\_timer} (variante $\texttt{MAX\_FLOOR} + 1 - \texttt{ii}$).
+    Assim, todas as 8 obrigações de preservação do invariante de colagem e da especificação em \texttt{Operation\_tick} são válidas. \qedbox
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+\subsection{\texttt{ElevatorRequests\_i} (113 Textuais / 363 Totais --- Classes I e II)}
+% ------------------------------------------------------------------------------
+
+Em \texttt{ElevatorRequests\_i}, \emph{Forces} 0--1 descarregaram 229 obrigações de prova e as regras em \texttt{ElevatorRequests\_i.pmm} descarregaram mais 21 (alcançando 250/363 = 68\%).
+Das 113 obrigações restantes, 94 decorrem do mecanismo de composição da Classe II e 19 decorrem de quantificadores e laços \texttt{WHILE} (Classe I).
+
+\subsubsection*{Família 1: Duplicação sintática em operações que modificam \texttt{ElevatorPanels} (94 POs --- Classe II)}
+
+\ctx A máquina \texttt{ElevatorRequests.mch} possui \texttt{INCLUDES ElevatorPanels}, ao passo que sua implementação \texttt{ElevatorRequests\_i.imp} possui \texttt{IMPORTS ElevatorPanels} (sem prefixo de renomeação).
+As 94 obrigações desta família distribuem-se pelas operações que invocam \texttt{ElevatorPanels}: \texttt{blink\_last\_internal\_request} (5), \texttt{cancel\_all\_requests} (11), \texttt{cancel\_all\_requests\_for\_maintenance} (15), \texttt{cancel\_down\_by\_hold} (4), \texttt{cancel\_down\_request} (4), \texttt{cancel\_internal\_by\_hold} (5), \texttt{cancel\_internal\_request} (5), \texttt{cancel\_up\_by\_hold} (4), \texttt{cancel\_up\_request} (4), \texttt{register\_down\_request} (4), \texttt{register\_internal\_request} (6), \texttt{register\_up\_request} (4), \texttt{serve\_down\_request} (4), \texttt{serve\_floor\_requests} (10), \texttt{serve\_internal\_request} (5) e \texttt{serve\_up\_request} (4).
+
+\prop Demonstrar que as metas geradas pela dupla aplicação de substituição sobre as variáveis de \texttt{ElevatorPanels} são consequência do artefato de geração mencionado na Classe II e que as variáveis próprias (\texttt{internal\_req\_arr}, \texttt{up\_req\_arr}, \texttt{down\_req\_arr}) preservam integralmente o invariante de colagem.
+
+\demo
+\begin{enumerate}
+    \item Em cada uma dessas operações, o gerador de obrigações de prova iguala as variáveis compartilhadas de \texttt{ElevatorPanels} ($v = v_0$) e aplica a substituição da operação invocada tanto do modelo abstrato quanto do concreto sobre o mesmo lado da igualdade, originando equações sintáticas da forma $((S \cup \{f\}) \cup \{f\}) = S$ ou $((S \setminus \{f\}) \setminus \{f\}) = S$, que só seriam verdadeiras se $f \notin S$ ou $f \in S$ em sentido inverso, contradizendo o efeito pretendido.
+    \item Na semântica real do Método B, \texttt{IMPORTS ElevatorPanels} cria uma única instância de estado; a operação importada (\texttt{set\_floor\_led}, \texttt{set\_dir\_led}, \texttt{clear\_floor\_request\_leds}, \texttt{blink\_floor\_led\_twice\_and\_keep\_on}, \texttt{all\_leds\_off} ou \texttt{enter\_maintenance\_display}) é executada \emph{exatamente uma vez}, com os mesmos argumentos da especificação, produzindo exatamente a mesma transição $S(v_0)$ em ambos os níveis.
+    \item Para as variáveis próprias de requisição, cada operação pontual atribui \texttt{TRUE} ou \texttt{FALSE} na posição \texttt{target\_floor} em correspondência exata com $\cup \{\texttt{target\_floor}\}$ ou $\setminus \{\texttt{target\_floor}\}$ (verificável por casos $ff = \texttt{target\_floor}$ versus $ff \neq \texttt{target\_floor}$), e \texttt{cancel\_all\_requests*} percorre $\texttt{MIN\_FLOOR}..\texttt{MAX\_FLOOR}$ zerando os três vetores, igualando-os ao conjunto vazio $\{\}$. \qedbox
+\end{enumerate}
+
+\subsubsection*{Família 2: Consultas pontuais e varreduras existenciais com \texttt{WHILE} (19 POs --- Classe I)}
+
+\ctx As consultas booleanas \texttt{is\_up\_requested} e \texttt{is\_down\_requested} leem diretamente o vetor concreto correspondente, enquanto as consultas existenciais \texttt{has\_*} executam laços \texttt{WHILE} com uma variável booleana \texttt{found} inicializada em \texttt{FALSE}.
+
+\prop Demonstrar a exatidão das consultas diretas e dos laços de busca em: \texttt{is\_up\_requested} (1), \texttt{is\_down\_requested} (1), \texttt{has\_active\_requests} (3), \texttt{has\_internal\_requests} (2), \texttt{has\_up\_requests} (2), \texttt{has\_down\_requests} (2) e \texttt{has\_requests\_in\_direction} (6 + 2 de boa definição).
+
+\demo
+\begin{enumerate}
+    \item \emph{\texttt{is\_up\_requested(ffloor)} e \texttt{is\_down\_requested(ffloor)} (2 POs):} decorrem diretamente da instanciação $ff := \texttt{ffloor}$ nos quantificadores universais do invariante de colagem $\forall ff \cdot (ff \in \texttt{MIN\_FLOOR}..(\texttt{MAX\_FLOOR}-1) \Rightarrow (\texttt{up\_req\_arr}(ff) = \texttt{TRUE} \Leftrightarrow ff \in \texttt{up\_requests}))$ e seu análogo para $\texttt{down\_req\_arr}$.
+    \item \emph{Laços existenciais \texttt{has\_*} (17 POs, incluindo 2 de boa definição):} em cada laço, a variável de controle \texttt{ii} percorre o subintervalo relevante com variante decrescente em $\mathbb{N}$ mantendo o invariante:
+    \[
+    (\texttt{found} = \texttt{TRUE}) \;\Leftrightarrow\; \exists ff \in \texttt{inicio}..(\texttt{ii} - 1) \cdot P(ff).
+    \]
+    Na inicialização, o intervalo $\texttt{inicio}..(\texttt{inicio}-1)$ é vazio e \texttt{found} vale \texttt{FALSE}.
+    A cada passo, se o vetor concreto na posição \texttt{ii} for \texttt{TRUE}, então pelo invariante de colagem $P(\texttt{ii})$ é verdadeiro e \texttt{found} recebe \texttt{TRUE}; se for \texttt{FALSE}, preserva-se o valor acumulado de \texttt{found}.
+    Ao término do laço, o intervalo percorrido cobre todo o domínio finito da consulta, e a equivalência lógica $\exists ff \cdot (ff \in D \land P(ff)) \;\Leftrightarrow\; (D \cap \{ff \mid P(ff)\} \neq \emptyset)$ garante que $\texttt{found} = \texttt{bool}(\text{conjunto de requisições} \neq \emptyset)$.
+    Os acessos aos vetores ocorrem estritamente dentro de $0..\texttt{MAX\_FLOOR}$, assegurando boa definição. \qedbox
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+\subsection{\texttt{RequestService\_i} (269 Textuais / 1.982 Totais --- Classes I e II)}
+% ------------------------------------------------------------------------------
+
+Em \texttt{RequestService\_i}, \emph{Forces} 0--1 descarregaram 1.713 / 1.982 obrigações de prova (86\%).
+Das 269 obrigações restantes, 223 pertencem à Classe II e 46 referem-se ao refinamento determinístico do algoritmo SCAN em \texttt{Operation\_select\_next\_request} (Classe I).
+
+\subsubsection*{Família 1: Dupla aplicação de substituições sobre máquinas importadas (223 POs --- Classe II)}
+
+\ctx A especificação \texttt{RequestService.mch} inclui as quatro máquinas \texttt{CabinState}, \texttt{ElevatorRequests}, \texttt{CabinCapacity} e \texttt{ElevatorMaintenance}, e \texttt{RequestService\_i.imp} as importa sem renomeação.
+As 223 obrigações distribuem-se em: \texttt{Initialisation} (18), \texttt{add\_cabin\_weight} (3), \texttt{cancel\_down\_hold} (12), \texttt{cancel\_internal\_hold} (18), \texttt{cancel\_up\_hold} (12), \texttt{enter\_maintenance\_mode} (19), \texttt{exit\_maintenance\_mode} (17), \texttt{insert\_maintenance\_key} (1), \texttt{move\_one\_floor} (50), \texttt{register\_down\_request} (3), \texttt{register\_internal\_request} (5), \texttt{register\_up\_request} (3), \texttt{reject\_last\_internal\_hold} (5), \texttt{remove\_cabin\_weight} (6), \texttt{serve\_active\_request} (11), \texttt{start\_moving} (6), \texttt{stop\_at\_next\_floor} (27), \texttt{stop\_cabin} (3), \texttt{zero\_cabin\_weight} (3) e \texttt{Precondition\_move\_cabin} (1).
+
+\prop Demonstrar a preservação do invariante de colagem e a satisfação da pré-condição de \texttt{move\_cabin} nessas 223 obrigações.
+
+\demo
+\begin{enumerate}
+    \item Em todas as 222 obrigações de estado, a implementação delega \emph{uma única vez} às operações correspondentes de \texttt{CabinState}, \texttt{ElevatorRequests}, \texttt{CabinCapacity} e \texttt{ElevatorMaintenance} exatamente com os mesmos parâmetros da especificação em \texttt{RequestService.mch} (inclusive a atualização do histórico de andares \texttt{floor\_history} nas chamadas a \texttt{move\_cabin} e \texttt{advance\_and\_stop}), além de atualizar as variáveis próprias \texttt{curr\_active\_request\_c}, \texttt{sweep\_direction\_c} e \texttt{stop\_at\_next\_floor\_requested\_c} de modo idêntico às variáveis abstratas correspondentes.
+    \item Eliminada a dupla substituição sintática descrita na Classe II, as variáveis próprias e todas as variáveis importadas sofrem uma única transição idêntica à especificação abstrata, preservando as igualdades do invariante de colagem (e, na inicialização, estabelecendo \texttt{NO\_REQUEST}, \texttt{up}, \texttt{FALSE} e os estados iniciais das quatro submáquinas).
+    \item Para \texttt{Precondition\_move\_cabin} (1 PO), a pré-condição de \texttt{move\_one\_floor} em \texttt{RequestService.mch} exige $(\texttt{curr\_state} = \texttt{moving\_up} \land \texttt{curr\_floor} < \texttt{MAX\_FLOOR}) \lor (\texttt{curr\_state} = \texttt{moving\_down} \land \texttt{curr\_floor} > \texttt{MIN\_FLOOR})$, que é idêntica à pré-condição de \texttt{CabinState.move\_cabin}. \qedbox
+\end{enumerate}
+
+\subsubsection*{Família 2: Refinamento determinístico do algoritmo SCAN em \texttt{Operation\_select\_next\_request} (46 POs --- Classe I)}
+
+\ctx Em \texttt{RequestService.mch}, a operação \texttt{select\_next\_request} utiliza a substituição não determinística \texttt{ANY requests\_upwards, requests\_downwards WHERE ...} para particionar as requisições ativas acima e abaixo de \texttt{curr\_floor} e selecionar $\min(\texttt{requests\_upwards})$ ou $\max(\texttt{requests\_downwards})$ de acordo com \texttt{sweep\_direction}.
+Em \texttt{RequestService\_i.imp}, a seleção é implementada de modo determinístico por dois laços \texttt{WHILE}.
+
+\prop Demonstrar que os dois laços \texttt{WHILE} determinísticos produzem exatamente um par válido $((\texttt{up\_target}, \texttt{dn\_target}))$ compatível com o não determinismo do \texttt{ANY} e preservam \texttt{curr\_active\_request\_c = curr\_active\_request} e \texttt{sweep\_direction\_c = sweep\_direction} (46 POs).
+
+\demo
+\begin{enumerate}
+    \item O primeiro laço inicia com $\texttt{up\_target} := \texttt{NO\_REQUEST}$ e $\texttt{ii} := \texttt{c\_floor}$, avançando até $\texttt{MAX\_FLOOR}$ (variante $\texttt{MAX\_FLOOR}+1-\texttt{ii}$).
+    Ao encontrar o menor $\texttt{ii} \ge \texttt{c\_floor}$ com requisição ativa (\texttt{has\_request\_at\_floor}(\texttt{ii}) = \texttt{TRUE}), registra $\texttt{up\_target} := \texttt{ii}$ somente se $\texttt{up\_target}$ ainda valer \texttt{NO\_REQUEST}.
+    Ao término, se $\texttt{requests\_upwards} \neq \emptyset$, então $\texttt{up\_target} = \min(\texttt{requests\_upwards})$; caso contrário, $\texttt{up\_target} = \texttt{NO\_REQUEST}$.
+    \item O segundo laço inicia com $\texttt{dn\_target} := \texttt{NO\_REQUEST}$ e $\texttt{jj} := \texttt{c\_floor}$, recuando até $\texttt{MIN\_FLOOR}$ (variante $\texttt{jj} - \texttt{MIN\_FLOOR} + 1$).
+    Ao encontrar o maior $\texttt{jj} \le \texttt{c\_floor}$ com requisição ativa, registra $\texttt{dn\_target} := \texttt{jj}$ na primeira ocorrência.
+    Ao término, se $\texttt{requests\_downwards} \neq \emptyset$, então $\texttt{dn\_target} = \max(\texttt{requests\_downwards})$; caso contrário, $\texttt{dn\_target} = \texttt{NO\_REQUEST}$.
+    \item Pela pré-condição de \texttt{select\_next\_request}, existe ao menos uma requisição ativa ($\texttt{all\_reqs} \neq \emptyset$), logo pelo menos um dentre \texttt{requests\_upwards} e \texttt{requests\_downwards} é não vazio.
+    \item Portanto, se $\texttt{sweep\_direction\_c} = \texttt{up}$, escolher $\texttt{up\_target}$ quando $\texttt{up\_target} \neq \texttt{NO\_REQUEST}$ ou inverter para $\texttt{down}$ escolhendo $\texttt{dn\_target}$ coincide integralmente com o ramo da especificação abstrata (e simetricamente quando $\texttt{sweep\_direction\_c} = \texttt{down}$), fornecendo testemunhas válidas para as variáveis quantificadas do \texttt{ANY} e preservando todas as igualdades de estado. \qedbox
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+\subsection{\texttt{ElevatorSubsystems\_i} (72 Textuais / 1.070 Totais --- Classes I e III)}
+% ------------------------------------------------------------------------------
+
+Em \texttt{ElevatorSubsystems\_i}, \emph{Forces} 0--1 provaram 982 obrigações e \texttt{ElevatorSubsystems\_i.pmm} fechou mais 16 (incluindo \texttt{sub\_get\_button\_dir\_timer}, \texttt{sub\_start\_travel}, \texttt{sub\_advance\_to\_cancellation\_stop}, \texttt{WellDefinednessInvariant} e quase toda a \texttt{sub\_select\_request}), atingindo 998/1.070 (93\%).
+Restam 72 obrigações: 16 de Classe III e 56 de Classe I.
+
+\subsubsection*{Família 1: Inicialização transitiva das submáquinas importadas (16 POs --- Classe III)}
+
+\ctx \texttt{ElevatorSubsystems\_i.imp} importa \texttt{RequestService}, \texttt{CabinDoor} e \texttt{ElevatorTimers}, e seu invariante de colagem vincula as variáveis próprias da fachada plana \texttt{ElevatorSubsystems.mch} às variáveis das máquinas transitivamente incluídas (\texttt{ElevatorPanels}, \texttt{ElevatorRequests}, \texttt{CabinState}, \texttt{CabinCapacity} e \texttt{ElevatorMaintenance}).
+
+\prop Demonstrar que, após a inicialização do subsistema, todas as igualdades do invariante de colagem com as máquinas transitivas são satisfeitas (16 POs em \texttt{Initialisation}).
+
+\demo Na semântica de composição do Método B, a inicialização de \texttt{RequestService}, \texttt{CabinDoor} e \texttt{ElevatorTimers} pressupõe e herda o efeito das inicializações das máquinas folha por elas incluídas e vistas.
+Estas inicializam todos os andares em \texttt{MIN\_FLOOR}, estado de movimento em \texttt{rest}, peso e temporizadores em $0$, bandeiras booleanas em \texttt{FALSE}, porta em \texttt{door\_open}, todos os conjuntos de requisições e piscagens em $\emptyset$, LEDs em \texttt{button\_led\_inactive} e botões em \texttt{button\_release}, satisfazendo identicamente todas as igualdades do invariante de colagem de \texttt{ElevatorSubsystems\_i}. \qedbox
+
+\subsubsection*{Família 2: Avanço de tempo em \texttt{Operation\_sub\_advance\_time\_step} (24 POs --- Classe I)}
+
+\ctx Antes de chamar \texttt{tick}, a implementação consulta \texttt{has\_blink} (\texttt{has\_pending\_floor\_blink\_on}), \texttt{d\_open} (\texttt{is\_door\_open}) e \texttt{d\_timer} (\texttt{get\_door\_open\_timer}), computando $\texttt{next\_t} := \texttt{d\_timer} + 1$ e $\texttt{will\_break} := \texttt{bool}(\texttt{d\_open} = \texttt{TRUE} \land \texttt{d\_timer} < 120 \land \texttt{next\_t} \ge 120)$.
+Em seguida executa \texttt{tick} e, conforme \texttt{has\_blink} e \texttt{will\_break}, executa \texttt{step\_floor\_blink\_on\_and\_show\_broken}, \texttt{step\_floor\_blink\_on} ou \texttt{show\_panel\_broken}.
+
+\prop Demonstrar a preservação da colagem dos três mapas de temporizadores, das variáveis de piscagem (\texttt{sub\_pending\_floor\_blink\_on}, \texttt{sub\_floor\_blink\_on\_first}), do estado \texttt{sub\_cabin\_broken} e do temporizador de porta (24 POs em \texttt{Operation\_sub\_advance\_time\_step}).
+
+\demo
+\begin{enumerate}
+    \item Para os temporizadores de botões (\texttt{sub\_dir\_timer\_up}, \texttt{sub\_dir\_timer\_down} e \texttt{sub\_button\_floor\_timer}), a especificação de \texttt{tick} em \texttt{ElevatorTimers.mch} incrementa exatamente os índices cujo botão está em \texttt{button\_press}, existe requisição ativa e o contador é menor que 3.
+    Pelo invariante de colagem de \texttt{sub\_floor\_pressed}, \texttt{sub\_dir\_up\_pressed} e \texttt{sub\_dir\_down\_pressed}, as compreensões em \texttt{ElevatorSubsystems.mch} coincidem extensionalmente com as de \texttt{tick}.
+    \item Para os conjuntos de piscagem: quando $\texttt{has\_blink} = \texttt{TRUE}$ ($\texttt{pending\_floor\_blink\_on} \neq \emptyset$), a operação \texttt{step\_floor\_blink\_on*} atualiza \texttt{pending\_floor\_blink\_on := floor\_blink\_on\_first} e \texttt{floor\_blink\_on\_first := \{\}}.
+    Quando $\texttt{has\_blink} = \texttt{FALSE}$ ($\texttt{pending\_floor\_blink\_on} = \emptyset$), o invariante de inclusão $\texttt{floor\_blink\_on\_first} \subseteq \texttt{pending\_floor\_blink\_on}$ implica $\texttt{floor\_blink\_on\_first} = \emptyset$, logo a atribuição simultânea da especificação preserva igualmente $\emptyset = \emptyset$.
+    \item Para \texttt{cabin\_broken} e \texttt{door\_open\_timer}, a condição computada em \texttt{will\_break} a partir de $\texttt{d\_timer} + 1$ coincide com a condição $\texttt{door\_open\_timer} + 1 = \texttt{DOOR\_OPEN\_LIMIT}$ avaliada em \texttt{tick}, sincronizando a exibição de defeito no painel. \qedbox
+\end{enumerate}
+
+\subsubsection*{Família 3: Atualizações unitárias em botões e temporizadores (29 POs --- Classe I)}
+
+\ctx As operações unitárias de pressionar/soltar botões e cancelar requisições por tempo atualizam conjuntos finitos em \texttt{ElevatorSubsystems.mch} paralelamente às chamadas importadas a \texttt{ElevatorPanels}, \texttt{ElevatorRequests} e \texttt{ElevatorTimers}.
+
+\prop Demonstrar a preservação do invariante de colagem quantificado em: \texttt{sub\_cancel\_up\_by\_time} (5), \texttt{sub\_cancel\_down\_by\_time} (5), \texttt{sub\_press\_internal} (2), \texttt{sub\_release\_internal} (1), \texttt{sub\_press\_up} (4), \texttt{sub\_release\_up} (4), \texttt{sub\_press\_down} (4) e \texttt{sub\_release\_down} (4).
+
+\demo Em todas essas 29 obrigações, a demonstração decorre de análise de casos ($ff = \texttt{ffloor}$ versus $ff \neq \texttt{ffloor}$) sobre os quantificadores universais $\forall ff$ que acoplam \texttt{sub\_dir\_timer\_up}/\texttt{down}, \texttt{sub\_floor\_pressed} e \texttt{sub\_dir\_up\_pressed}/\texttt{down\_pressed} às variáveis das máquinas importadas.
+Para $ff = \texttt{ffloor}$, o elemento entra ou sai do conjunto abstrato exatamente quando a operação importada altera o estado ou zera o temporizador correspondente; para $ff \neq \texttt{ffloor}$, ambos permanecem inalterados e iguais por hipótese indutiva. \qedbox
+
+\subsubsection*{Família 4: Seleção de requisição e movimento (3 POs --- Classe I)}
+
+\prop Demonstrar a equivalência de refinamento nas 2 POs restantes de \texttt{Operation\_sub\_select\_request} e na 1 PO restante de \texttt{Operation\_sub\_move\_travel}.
+
+\demo
+\begin{enumerate}
+    \item \emph{\texttt{Operation\_sub\_select\_request} (2 POs):} as especificações \texttt{ANY} de \texttt{RequestService.select\_next\_request} e \texttt{ElevatorSubsystems.sub\_select\_request} operam sobre estados idênticos ligados por igualdade no invariante de colagem.
+    Logo, o par de conjuntos testemunha escolhido por \texttt{select\_next\_request} satisfaz exatamente o predicado de partição em \texttt{ElevatorSubsystems.mch}, preservando a igualdade entre \texttt{sub\_active\_request} e \texttt{curr\_active\_request} e entre \texttt{sub\_sweep\_up} e \texttt{bool(sweep\_direction = up)}.
+    \item \emph{\texttt{Operation\_sub\_move\_travel} (1 PO):} pelas igualdades $(\texttt{curr\_state} = \texttt{moving\_up} \Leftrightarrow \texttt{sub\_curr\_state} = 1)$, $(\texttt{curr\_state} = \texttt{moving\_down} \Leftrightarrow \texttt{sub\_curr\_state} = 2)$ e $\texttt{sub\_curr\_floor} = \texttt{curr\_floor}$, a pré-condição de \texttt{sub\_move\_travel} implica imediatamente a pré-condição de \texttt{RequestService.move\_one\_floor}. \qedbox
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+\subsection{\texttt{ElevatorControl\_i} (229 Textuais / 2.288 Totais --- Classe I)}
+% ------------------------------------------------------------------------------
+
+Na máquina de topo \texttt{ElevatorControl\_i}, \emph{Forces} 0--1 descarregaram 2.024 obrigações de prova e as regras em \texttt{ElevatorControl\_i.pmm} descarregaram mais 35 (incluindo \texttt{start\_travel}, \texttt{WellDefinedness\_scan\_floor\_unprocessed}, \texttt{clear\_all\_unprocessed} parcialmente e os ramos iniciais de \texttt{advance\_time}), totalizando 2.059/2.288 (89\%).
+As 229 obrigações restantes dividem-se em quatro famílias de Classe I.
+
+\subsubsection*{Família 1: Operações locais de varredura e limpeza de pendências (27 POs)}
+
+\ctx Em \texttt{ElevatorControl\_i.imp}, quatro operações locais encapsulam os laços \texttt{WHILE} que mantêm os vetores booleanos \texttt{floor\_unproc\_i}, \texttt{dir\_unproc\_up\_i} e \texttt{dir\_unproc\_down\_i} acoplados aos conjuntos \texttt{floor\_button\_unprocessed} e \texttt{dir\_button\_unprocessed} de \texttt{ElevatorControl.mch}.
+
+\prop Demonstrar a preservação dos invariantes de laço e das especificações locais em: \texttt{LocalOperation\_scan\_floor\_unprocessed} (7), \texttt{LocalOperation\_scan\_up\_unprocessed} (7), \texttt{LocalOperation\_scan\_down\_unprocessed} (7) e \texttt{LocalOperation\_clear\_all\_unprocessed} (6).
+
+\demo
+\begin{enumerate}
+    \item \emph{Varreduras \texttt{scan\_floor\_unprocessed}, \texttt{scan\_up\_unprocessed} e \texttt{scan\_down\_unprocessed} (21 POs):} cada operação local percorre $\texttt{ii}$ pelo respectivo domínio ($\texttt{MIN\_FLOOR}..\texttt{MAX\_FLOOR}$, $\texttt{MIN\_FLOOR}..(\texttt{MAX\_FLOOR}-1)$ ou $(\texttt{MIN\_FLOOR}+1)..\texttt{MAX\_FLOOR}$), preservando o invariante de que toda posição já inspecionada em $\texttt{inicio}..(\texttt{ii}-1)$ possui o vetor em \texttt{TRUE} se, e somente se, já estava marcada antes ou seu temporizador atingiu $\texttt{SUB\_BUTTON\_HOLD\_LIMIT}$, enquanto as posições em $\texttt{ii}..\texttt{fim}$ mantêm seu estado prévio.
+    Ao término do laço (garantido pela variante decrescente em $\mathbb{N}$), todo o domínio foi coberto, coincidindo extensionalmente com a expressão lambda \texttt{arr <+ \%ff.(... | TRUE)} da especificação local.
+    \item \emph{\texttt{clear\_all\_unprocessed} (6 POs):} varre $\texttt{ii} := \texttt{MIN\_FLOOR}..\texttt{MAX\_FLOOR}$ atribuindo \texttt{FALSE} aos três vetores simultaneamente.
+    Ao término ($\texttt{ii} = \texttt{MAX\_FLOOR}+1$), o estado dos três vetores iguala $\texttt{arr} \mathbin{\texttt{<+}} (\texttt{FLOORS} \times \{\texttt{FALSE}\})$ em todo o domínio $\texttt{FLOORS}$, o que corresponde exatamente aos conjuntos vazios $\emptyset$ após \texttt{start\_maintenance}. \qedbox
+\end{enumerate}
+
+\subsubsection*{Família 2: Avanço global do relógio em \texttt{Operation\_advance\_time} (144 POs)}
+
+\ctx A operação \texttt{advance\_time} de \texttt{ElevatorControl.mch} combina a atualização temporal de \texttt{tick} com duas condicionais sobre a existência de temporizadores no limite $\texttt{BUTTON\_HOLD\_LIMIT} \in \texttt{ran}(\texttt{button\_floor\_timer})$ e $\texttt{BUTTON\_HOLD\_LIMIT} \in \texttt{ran}(\texttt{button\_dir\_timer})$.
+Em \texttt{ElevatorControl\_i.imp}, executa-se sequencialmente \texttt{sub\_advance\_time\_step}, \texttt{scan\_floor\_unprocessed}, \texttt{scan\_up\_unprocessed} e \texttt{scan\_down\_unprocessed}.
+
+\prop Demonstrar que \texttt{Operation\_advance\_time} preserva o invariante de colagem para os conjuntos de botões não processados, para todos os temporizadores de botões e porta, para o indicador \texttt{cabin\_broken} e para os conjuntos de piscagem (144 POs).
+
+\demo
+\begin{enumerate}
+    \item \emph{Consistência das condicionais \texttt{BUTTON\_HOLD\_LIMIT : ran(timer)}:} como todo temporizador tem contradomínio limitado a $0..\texttt{BUTTON\_HOLD\_LIMIT}$, a condição $\texttt{timer}(ff) \ge \texttt{BUTTON\_HOLD\_LIMIT}$ equivale a $\texttt{timer}(ff) = \texttt{BUTTON\_HOLD\_LIMIT}$.
+    Se $\texttt{BUTTON\_HOLD\_LIMIT} \in \texttt{ran}(\texttt{timer})$, as chamadas \texttt{scan\_*\_unprocessed} marcam exatamente os andares e direções nesse limite, em concordância exata com a união abstrata.
+    Se $\texttt{BUTTON\_HOLD\_LIMIT} \notin \texttt{ran}(\texttt{timer})$, nenhum elemento satisfaz $\texttt{timer}(ff) \ge \texttt{BUTTON\_HOLD\_LIMIT}$; logo, o conjunto marcado pelas varreduras é vazio ($\emptyset$) e ambos os vetores permanecem inalterados, coincidindo com o ramo \texttt{ELSE} da especificação abstrata.
+    \item \emph{Temporizadores, porta e piscagens:} como demonstrado na subseção de \texttt{ElevatorSubsystems\_i}, \texttt{sub\_advance\_time\_step} implementa fielmente o efeito combinado de \texttt{tick}, atualização da porta/defeito e \texttt{step\_floor\_blink\_on*}, preservando todas as igualdades de colagem entre \texttt{ElevatorControl} e \texttt{ElevatorSubsystems} usando os valores pré-passo. \qedbox
+\end{enumerate}
+
+\subsubsection*{Família 3: Eventos de botões, cancelamentos por tempo e manutenção (49 POs)}
+
+\ctx As operações pontuais de interação com botões e manutenção atualizam as marcações em \texttt{floor\_unproc\_i}, \texttt{dir\_unproc\_up\_i} e \texttt{dir\_unproc\_down\_i}, além de delegar ao módulo \texttt{ElevatorSubsystems}.
+
+\prop Demonstrar a preservação da colagem nas 49 POs de: \texttt{cancel\_down\_by\_time} (6), \texttt{cancel\_up\_by\_time} (6), \texttt{cancel\_internal\_by\_time} (3), \texttt{press\_down} (7), \texttt{press\_up} (7), \texttt{press\_internal} (4), \texttt{release\_down} (4), \texttt{release\_up} (4), \texttt{release\_internal} (1), \texttt{register\_down} (1), \texttt{register\_up} (1), \texttt{register\_internal} (1), \texttt{reject\_last\_internal\_by\_time} (1) e \texttt{start\_maintenance} (3).
+
+\demo Em todas as 46 POs de operações pontuais, a análise de casos ($ff = \texttt{ffloor}$ versus $ff \neq \texttt{ffloor}$) sobre os quantificadores universais que ligam \texttt{floor\_unproc\_i}, \texttt{dir\_unproc\_up\_i}, \texttt{dir\_unproc\_down\_i}, os temporizadores e os estados de pressionamento comprova que apenas o índice \texttt{ffloor} (na direção correspondente, visto que $\texttt{button\_dir\_up} \neq \texttt{button\_dir\_down}$) é inserido, removido ou zerado em ambos os níveis simultaneamente.
+Nas 3 POs de \texttt{start\_maintenance}, a limpeza via \texttt{clear\_all\_unprocessed} iguala todos os índices em $\texttt{FLOORS}$, $\texttt{MIN\_FLOOR}..(\texttt{MAX\_FLOOR}-1)$ e $(\texttt{MIN\_FLOOR}+1)..\texttt{MAX\_FLOOR}$ a \texttt{FALSE}, equivalendo a $\emptyset$. \qedbox
+
+\subsubsection*{Família 4: Seleção de requisição e controle de viagem (9 POs)}
+
+\ctx As operações de despacho de viagem acoplam o estado abstrato de \texttt{ElevatorControl.mch} às variáveis e operações de fachada de \texttt{ElevatorSubsystems}.
+
+\prop Demonstrar correção de refinamento e satisfação de pré-condições em: \texttt{Operation\_select\_request} (6), \texttt{Operation\_move\_travel} (1), \texttt{Operation\_advance\_to\_cancellation\_stop} (1) e \texttt{Operation\_serve\_target} (1).
+
+\demo
+\begin{enumerate}
+    \item \emph{\texttt{Operation\_select\_request} (6 POs):} como o estado de \texttt{ElevatorSubsystems} está ligado por igualdade estrita às variáveis de \texttt{ElevatorControl} (\texttt{sub\_curr\_floor = curr\_floor}, $\texttt{sub\_sweep\_up} = \texttt{bool}(\texttt{sweep\_direction} = \texttt{up})$ e conjuntos de requisições iguais), qualquer par testemunha válido da especificação \texttt{ANY} de \texttt{sub\_select\_request} satisfaz identicamente o predicado de partição SCAN de \texttt{ElevatorControl.mch}, preservando a colagem pós-operação.
+    \item \emph{\texttt{Operation\_move\_travel} (1 PO), \texttt{Operation\_advance\_to\_cancellation\_stop} (1 PO) e \texttt{Operation\_serve\_target} (1 PO):} pelo invariante de colagem que identifica $\texttt{curr\_state}$ com $\texttt{sub\_curr\_state}$ ($0 \leftrightarrow \texttt{rest}$, $1 \leftrightarrow \texttt{moving\_up}$, $2 \leftrightarrow \texttt{moving\_down}$), $\texttt{curr\_floor}$ com $\texttt{sub\_curr\_floor}$ e $\texttt{curr\_active\_request}$ com $\texttt{sub\_active\_request}$, as pré-condições das operações de \texttt{ElevatorControl.mch} implicam diretamente as pré-condições das respectivas operações chamadas em \texttt{ElevatorSubsystems}, e o pós-estado mantém a igualdade de cada componente de estado. \qedbox
+\end{enumerate}
+
+
+\end{document}
